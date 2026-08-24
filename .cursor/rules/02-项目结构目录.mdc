@@ -1,0 +1,39 @@
+# 02-项目结构目录
+
+## 标准结构
+
+当前 Web/Admin 工程结构以现有目录为准：
+
+```text
+lib/
+├── core/
+├── data/
+├── models/
+├── pages/
+└── main.dart
+web/
+test/
+```
+
+## 目录职责
+
+- `lib/core/`：全局配置、API Client、存储、UI 基础能力、格式化工具。
+- `lib/data/`：后台管理接口仓储层，页面不直接请求后端。
+- `lib/models/`：后台管理 DTO、VO、页面数据模型。
+- `lib/pages/`：后台页面、页面级组件和交互逻辑。
+- `web/`：Flutter Web 运行入口和静态 Web 资源。
+- `test/`：单元测试、Widget 测试和关键流程测试。
+
+## 新增模块规则
+
+- 新增后台业务页面时，优先放在 `lib/pages/{feature}_page.dart`，除非现有代码已经拆成目录。
+- 新增跨页面复用的 API 调用时，放在 `lib/data/admin_repository.dart` 或同层 repository 文件。
+- 新增跨页面复用的模型时，放在 `lib/models/`。
+- 新增跨页面复用的基础能力时，放在 `lib/core/`。
+
+## 禁止事项
+
+- 不要把接口路径直接写进页面 Widget。
+- 不要把后台管理代码写到前端 App 工程。
+- 不要把用户端 token、用户端路由或用户端 Store 模式直接搬到后台管理端。
+- 不要为了新增小功能创建过深目录；后台管理端优先保持结构清晰和可扫描。

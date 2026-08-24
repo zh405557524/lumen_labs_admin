@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="深圳市灵犀万象科技有限公司官网，聚焦 AI 音乐生成与智能内容创作。">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <title>深圳市灵犀万象科技有限公司 | AI 音乐生成</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --brand: #2f6bff;
+      --brand-deep: #1c49d8;
+      --ink: #151a2d;
+      --muted: #657089;
+      --line: #e7edf8;
+      --panel: #ffffff;
+      --page: #f7fbff;
+      --soft-blue: #eaf2ff;
+      --mint: #42d7aa;
+      --violet: #8972ff;
+      --shadow: 0 20px 56px rgba(44, 90, 178, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      overflow-x: hidden;
+      color: var(--ink);
+      background: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .page {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 76% 6%, rgba(85, 136, 255, 0.12), transparent 28%),
+        linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 80px;
+      border-bottom: 1px solid rgba(224, 233, 250, 0.8);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+    }
+
+    .nav {
+      width: min(1280px, calc(100% - 64px));
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: #0d172c;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 auto;
+      border-radius: 12px 16px 12px 18px;
+      background:
+        radial-gradient(circle at 34% 20%, #ffffff 0 12%, transparent 13%),
+        linear-gradient(135deg, #70d6ff 0%, #426dff 48%, #8b63ff 100%);
+      box-shadow: 0 10px 24px rgba(66, 109, 255, 0.24);
+      transform: rotate(-18deg);
+    }
+
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      right: -5px;
+      bottom: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7cf0c7, #7d73ff);
+      box-shadow: 0 6px 18px rgba(125, 115, 255, 0.3);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 58px;
+      color: #1d2436;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nav-links a {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 80px;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--brand);
+    }
+
+    .nav-links a.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 4px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--brand);
+    }
+
+    .hero {
+      position: relative;
+      min-height: 510px;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(246, 250, 255, 0.98) 0%, rgba(238, 246, 255, 0.9) 48%, rgba(235, 244, 255, 0.72) 100%),
+        radial-gradient(circle at 74% 46%, rgba(66, 109, 255, 0.26), transparent 36%);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, #ffffff 0%, rgba(255, 255, 255, 0.86) 37%, rgba(255, 255, 255, 0.1) 72%),
+        radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.9), transparent 26%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      width: min(1280px, calc(100% - 64px));
+      min-height: 510px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(420px, 0.82fr) minmax(480px, 1.18fr);
+      align-items: center;
+      gap: 34px;
+      padding: 54px 0 58px;
+    }
+
+    .hero-copy {
+      display: grid;
+      gap: 22px;
+      align-content: center;
+      max-width: 560px;
+    }
+
+    .pill {
+      width: fit-content;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 16px;
+      border-radius: 999px;
+      color: var(--brand);
+      background: #e8f0ff;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--brand-deep);
+      font-size: clamp(54px, 5vw, 74px);
+      line-height: 1.02;
+      font-weight: 900;
+      letter-spacing: 0;
+      background: linear-gradient(90deg, #2f6bff 0%, #6e5cff 82%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-lead {
+      margin: 0;
+      color: #1b2740;
+      font-size: clamp(22px, 2.2vw, 29px);
+      line-height: 1.45;
+      font-weight: 600;
+    }
+
+    .hero-desc {
+      margin: 0;
+      max-width: 500px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.9;
+    }
+
+    .primary-action {
+      width: fit-content;
+      min-height: 54px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 30px 0 34px;
+      border-radius: 999px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #3f7dff 0%, #2f63ef 100%);
+      box-shadow: 0 18px 38px rgba(47, 107, 255, 0.28);
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .primary-action:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 22px 42px rgba(47, 107, 255, 0.34);
+    }
+
+    .hero-visual {
+      position: relative;
+      min-height: 430px;
+      align-self: stretch;
+    }
+
+    .hero-visual img {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: min(820px, 58vw);
+      max-width: none;
+      transform: translate(-45%, -50%);
+      filter: drop-shadow(0 28px 60px rgba(62, 112, 235, 0.16));
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .section {
+      padding: 26px 0 62px;
+      background: #ffffff;
+    }
+
+    .section-inner {
+      width: min(1280px, calc(100% - 64px));
+      margin: 0 auto;
+    }
+
+    .section-head {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    h2 {
+      margin: 0;
+      color: #172036;
+      font-size: 27px;
+      line-height: 1.3;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .section-rule {
+      width: 30px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--brand);
+    }
+
+    .capability-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 32px;
+      padding-top: 2px;
+    }
+
+    .capability {
+      min-height: 118px;
+      padding: 22px 20px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 68px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+    }
+
+    .capability-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--icon-bg);
+      color: var(--icon-color);
+    }
+
+    .capability-icon svg {
+      width: 28px;
+      height: 28px;
+      display: block;
+    }
+
+    .capability h3 {
+      margin: 0 0 9px;
+      color: #11182b;
+      font-size: 17px;
+      line-height: 1.2;
+      font-weight: 900;
+    }
+
+    .capability p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .site-footer {
+      position: relative;
+      overflow: hidden;
+      padding: 28px 0 26px;
+      border-top: 1px solid #edf2fb;
+      background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+    }
+
+    .site-footer::before,
+    .site-footer::after {
+      content: "";
+      position: absolute;
+      bottom: -56px;
+      width: 420px;
+      height: 138px;
+      border-radius: 50%;
+      border-top: 1px solid rgba(47, 107, 255, 0.14);
+      transform: rotate(8deg);
+    }
+
+    .site-footer::before {
+      left: -98px;
+    }
+
+    .site-footer::after {
+      right: -110px;
+      transform: rotate(-8deg);
+    }
+
+    .footer-inner {
+      position: relative;
+      z-index: 1;
+      width: min(1280px, calc(100% - 64px));
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr 1fr;
+      gap: 56px;
+      align-items: start;
+      color: var(--muted);
+    }
+
+    .footer-brand {
+      display: grid;
+      gap: 10px;
+    }
+
+    .footer-brand-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: #11182b;
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .footer-brand-line .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px 14px 10px 16px;
+    }
+
+    .footer-brand p,
+    .footer-contact p,
+    .footer-record p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.9;
+    }
+
+    .beian-link {
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+    }
+
+    .beian-link:hover {
+      color: var(--brand);
+    }
+
+    .footer-contact h3 {
+      margin: 0 0 10px;
+      color: #11182b;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .mail-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    .mail-link svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+
+    .footer-record {
+      padding-top: 2px;
+    }
+
+    @media (max-width: 1120px) {
+      .capability-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .hero-inner {
+        grid-template-columns: minmax(360px, 0.8fr) minmax(360px, 1.2fr);
+      }
+    }
+
+    @media (max-width: 820px) {
+      .topbar {
+        height: auto;
+      }
+
+      .nav {
+        width: calc(100% - 28px);
+        max-width: 680px;
+        min-height: 68px;
+        padding: 12px 0;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .brand {
+        max-width: 100%;
+        font-size: 18px;
+        white-space: normal;
+      }
+
+      .nav-links {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        max-width: 320px;
+        gap: 0;
+        font-size: 14px;
+      }
+
+      .nav-links a {
+        justify-content: center;
+        min-width: 0;
+        height: 32px;
+      }
+
+      .nav-links a.active::after {
+        left: 50%;
+        right: auto;
+        bottom: -4px;
+        width: 28px;
+        transform: translateX(-50%);
+      }
+
+      .hero-inner {
+        width: calc(100% - 28px);
+        max-width: 680px;
+        min-height: auto;
+        grid-template-columns: 1fr;
+        padding: 44px 0 38px;
+      }
+
+      .hero {
+        min-height: auto;
+      }
+
+      .hero-copy {
+        max-width: 100%;
+      }
+
+      .hero-visual {
+        min-height: 280px;
+        order: -1;
+      }
+
+      .hero-visual img {
+        width: 720px;
+        max-width: 150vw;
+        transform: translate(-48%, -50%);
+      }
+
+      h1 {
+        font-size: 46px;
+      }
+
+      .hero-lead {
+        font-size: 22px;
+      }
+
+      .section-inner,
+      .footer-inner {
+        width: calc(100% - 28px);
+        max-width: 680px;
+      }
+
+      .section {
+        padding: 42px 0 52px;
+      }
+
+      .footer-inner {
+        grid-template-columns: 1fr;
+        gap: 22px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .brand {
+        font-size: 16px;
+      }
+
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+      }
+
+      .hero-visual {
+        min-height: 220px;
+      }
+
+      h1 {
+        font-size: 40px;
+      }
+
+      .hero-lead {
+        font-size: 19px;
+      }
+
+      .hero-desc {
+        font-size: 15px;
+      }
+
+      .capability-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .capability {
+        grid-template-columns: 60px minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <nav class="nav" aria-label="主导航">
+        <a class="brand" href="/" aria-label="深圳市灵犀万象科技有限公司官网首页">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>深圳市灵犀万象科技有限公司</span>
+        </a>
+        <div class="nav-links">
+          <a class="active" href="#home">首页</a>
+          <a href="#about">关于我们</a>
+          <a href="#contact">联系我们</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="home">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <span class="pill">音乐生成 AI</span>
+            <h1 id="hero-title">AI 音乐生成</h1>
+            <p class="hero-lead">用 AI 创作每一段旋律，让灵感轻松成歌</p>
+            <p class="hero-desc">
+              基于先进的人工智能技术，快速生成高质量音乐，满足多种风格与场景需求，释放无限创作可能。
+            </p>
+            <a class="primary-action" href="#contact" aria-label="体验音乐生成并联系灵犀万象">
+              <span>体验音乐生成</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <img src="/images/hero-music.svg" alt="">
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="about" aria-labelledby="capability-title">
+        <div class="section-inner">
+          <div class="section-head">
+            <h2 id="capability-title">核心能力</h2>
+            <p>智能创作 · 多样风格 · 高效生成</p>
+            <span class="section-rule" aria-hidden="true"></span>
+          </div>
+
+          <div class="capability-grid">
+            <article class="capability" style="--icon-bg:#e9e7ff;--icon-color:#7468ff;">
+              <div class="capability-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17 3v11.1A3.5 3.5 0 1 1 15 11V6.4L9 7.7v7.4A3.5 3.5 0 1 1 7 12V6l10-3Z"/>
+                </svg>
+              </div>
+              <div>
+                <h3>智能生成</h3>
+                <p>AI 深度理解音乐结构，自动生成旋律、和弦与伴奏</p>
+              </div>
+            </article>
+
+            <article class="capability" style="--icon-bg:#e6f0ff;--icon-color:#4385ff;">
+              <div class="capability-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                  <rect x="4" y="4" width="6" height="6" rx="1.5"/>
+                  <rect x="14" y="4" width="6" height="6" rx="1.5"/>
+                  <rect x="4" y="14" width="6" height="6" rx="1.5"/>
+                  <rect x="14" y="14" width="6" height="6" rx="1.5"/>
+                </svg>
+              </div>
+              <div>
+                <h3>多样风格</h3>
+                <p>支持流行、电子、古典、轻音乐等多种风格随心创作</p>
+              </div>
+            </article>
+
+            <article class="capability" style="--icon-bg:#dff8ef;--icon-color:#23c893;">
+              <div class="capability-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M13.5 2 5 13h6l-1 9 8.5-12H13l.5-8Z"/>
+                </svg>
+              </div>
+              <div>
+                <h3>高效快捷</h3>
+                <p>几秒生成完整音乐，大幅提升创作效率</p>
+              </div>
+            </article>
+
+            <article class="capability" style="--icon-bg:#ece8ff;--icon-color:#8a72ff;">
+              <div class="capability-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                  <path d="M4 10v4"/>
+                  <path d="M8 6v12"/>
+                  <path d="M12 3v18"/>
+                  <path d="M16 7v10"/>
+                  <path d="M20 10v4"/>
+                </svg>
+              </div>
+              <div>
+                <h3>可自由编辑</h3>
+                <p>支持对旋律、节奏、乐器等进行个性化调整</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="contact">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="footer-brand-line">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span>深圳市灵犀万象科技有限公司</span>
+          </div>
+          <p>用 AI 技术创造美妙音乐，激发无限灵感。</p>
+        </div>
+
+        <div class="footer-contact">
+          <h3>联系方式</h3>
+          <a class="mail-link" href="mailto:lijian@lxwanxiang.com">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 6h16v12H4z"/>
+              <path d="m4 7 8 6 8-6"/>
+            </svg>
+            <span>lijian@lxwanxiang.com</span>
+          </a>
+        </div>
+
+        <div class="footer-record">
+          <p>© 2026 深圳市灵犀万象科技有限公司</p>
+          <p>
+            <a class="beian-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+              粤ICP备2026076709号-1
+            </a>
+          </p>
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
