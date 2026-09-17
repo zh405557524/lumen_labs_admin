@@ -44,6 +44,37 @@ ADMIN_ENV=prod
 
 后台接口仍统一从登录页填写的后端地址发起，接口路径由 `lib/core/api_client.dart` 与 `lib/data/admin_repository.dart` 维护。
 
+正式构建会锁定后端地址，避免管理员账号密码被提交到其他服务器：
+
+```bash
+flutter build web --release \
+  --no-wasm-dry-run \
+  --no-web-resources-cdn \
+  --dart-define=ADMIN_API_BASE_URL=https://www.lumentrain.com \
+  --dart-define=ADMIN_ENV=prod
+```
+
+## 正式发布
+
+当前服务器同时承载官网、管理后台和后端 API：
+
+```text
+https://www.lumentrain.com/         公司官网
+https://www.lumentrain.com/admin/   Flutter 管理后台
+https://www.lumentrain.com/api/**   后端接口
+```
+
+通过本机私有部署脚本发布，脚本会依次执行格式检查、静态分析、测试、构建、SHA256 上传校验、Nginx 校验和公网健康检查；失败时自动回滚：
+
+```bash
+./.local/prod/bin/deploy.sh config-check
+./.local/prod/bin/deploy.sh deploy
+./.local/prod/bin/deploy.sh status
+./.local/prod/bin/deploy.sh health
+```
+
+完整说明见 `.local/prod/README.md`。SSH 密码只允许无回显输入，不得保存到仓库或部署配置。
+
 ## 校验
 
 ```bash
@@ -72,6 +103,11 @@ build/
 
 ## 当前说明
 
-- 本轮只完成从复制工程到 `Lumen Labs Admin` 的工程身份清理。
-- 旧业务模块暂时保留，后续按实际工作室后台需求逐步裁剪或替换。
-- `web/index.html` 与 `web/admin.html` 的入口策略本轮不调整。
+- 后台仅支持 `android_interview`、`zhixingli`、`solfeggio`，请求通过 `X-App-Code` 与服务端 schema 隔离。
+- 所有页面只读取或写入真实服务端接口；项目不包含 Demo 登录、种子数据、失败回退假数据或本地假写入。
+- `android_interview` 提供 Offer Hunter 内容管理，`solfeggio` 提供钢琴视奏曲库；无服务端能力的旧业务入口已移除。
+- 工作台支持最近 7/30 天和最多 31 天自定义范围；用户页和曲库页提供真实汇总、组合筛选、分页及右侧详情面板。
+- 钢琴视奏谱面使用全页结构化编辑器，支持手机旋律、大谱表、JSON 双向应用、服务端校验、发布检查和脏数据离开保护。
+- 乐谱预览复用固定提交 `91add6505843bf711e5573b8e0b6ba2c3fe9f0d0` 下的 `packages/simple_sheet_music`，不要改成浮动 Git 分支。
+- 用户删除、资源物理删除和角色权限修改只对超级管理员 `admin` 显示，服务端仍执行最终权限校验。
+- 登录失效（401）会清理令牌并返回登录页；权限不足（403）保留会话并显示提示。

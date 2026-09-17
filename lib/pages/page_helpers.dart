@@ -33,7 +33,7 @@ Future<String?> askReason(
   required String confirmLabel,
   bool danger = false,
 }) {
-  final controller = TextEditingController();
+  var input = '';
   return showDialog<String>(
     context: context,
     builder: (context) {
@@ -48,8 +48,8 @@ Future<String?> askReason(
               Text(message, style: const TextStyle(color: mutedText)),
               const SizedBox(height: 16),
               TextField(
-                controller: controller,
                 maxLines: 3,
+                onChanged: (value) => input = value,
                 decoration: const InputDecoration(hintText: '请输入操作原因'),
               ),
             ],
@@ -67,7 +67,7 @@ Future<String?> askReason(
                   )
                 : null,
             onPressed: () {
-              final reason = controller.text.trim();
+              final reason = input.trim();
               if (reason.isEmpty) {
                 ScaffoldMessenger.of(
                   context,
@@ -81,7 +81,7 @@ Future<String?> askReason(
         ],
       );
     },
-  ).whenComplete(controller.dispose);
+  );
 }
 
 DataCell tagCell(String label) => DataCell(StatusTag(label));

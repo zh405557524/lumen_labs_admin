@@ -5,6 +5,9 @@ enum AdminSection {
   users,
   members,
   points,
+  products,
+  resources,
+  offerHunter,
   modelProviders,
   aiModels,
   pointBilling,
@@ -14,9 +17,6 @@ enum AdminSection {
   orders,
   redeemCodes,
   invite,
-  works,
-  songConfig,
-  hotCases,
 
   /// 钢琴视奏曲库和谱面管理。
   solfeggioCatalog,
@@ -72,17 +72,11 @@ class AdminInfo {
       status: '${json['status'] ?? ''}',
       forcePasswordChange: json['forcePasswordChange'] == true,
       lastLoginAt: json['lastLoginAt']?.toString(),
-      role: json['role']?.toString() ?? '超级管理员',
+      role:
+          json['role']?.toString() ??
+          ('${json['username'] ?? ''}' == 'admin' ? '超级管理员' : '管理员'),
     );
   }
-
-  static const demo = AdminInfo(
-    id: '1',
-    username: '管理员',
-    status: 'ACTIVE',
-    forcePasswordChange: false,
-    role: '超级管理员',
-  );
 }
 
 class PageResult<T> {
@@ -112,6 +106,29 @@ class PageResult<T> {
       pageSize: (json['pageSize'] as num?)?.toInt() ?? 20,
       total: (json['total'] as num?)?.toInt() ?? 0,
       hasMore: json['hasMore'] == true,
+    );
+  }
+}
+
+class AdminUserSummary {
+  const AdminUserSummary({
+    required this.totalUsers,
+    required this.frozenUsers,
+    required this.deletedUsers,
+    required this.registeredToday,
+  });
+
+  final int totalUsers;
+  final int frozenUsers;
+  final int deletedUsers;
+  final int registeredToday;
+
+  factory AdminUserSummary.fromJson(Map<String, dynamic> json) {
+    return AdminUserSummary(
+      totalUsers: (json['totalUsers'] as num?)?.toInt() ?? 0,
+      frozenUsers: (json['frozenUsers'] as num?)?.toInt() ?? 0,
+      deletedUsers: (json['deletedUsers'] as num?)?.toInt() ?? 0,
+      registeredToday: (json['registeredToday'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -357,30 +374,38 @@ class BackendTestUserBatchDeleteResult {
 class BackendUserDetail {
   const BackendUserDetail({
     required this.account,
+    required this.profile,
     required this.points,
     required this.membership,
     required this.stats,
     required this.recentOrders,
+    required this.recentFeedbacks,
     this.inviteRelation,
   });
 
   final BackendAccount account;
+  final BackendUserProfile profile;
   final BackendPoints points;
   final BackendMembership membership;
   final BackendStats stats;
   final List<BackendOrder> recentOrders;
+  final List<BackendUserFeedback> recentFeedbacks;
   final BackendInviteRelationInfo? inviteRelation;
 
   factory BackendUserDetail.fromJson(Map<String, dynamic> json) {
     final inviteRelationJson = json['inviteRelation'];
     return BackendUserDetail(
       account: BackendAccount.fromJson(asMap(json['account'])),
+      profile: BackendUserProfile.fromJson(asMap(json['profile'])),
       points: BackendPoints.fromJson(asMap(json['points'])),
       membership: BackendMembership.fromJson(asMap(json['membership'])),
       stats: BackendStats.fromJson(asMap(json['stats'])),
       recentOrders: asList(
         json['recentOrders'],
       ).map((item) => BackendOrder.fromJson(asMap(item))).toList(),
+      recentFeedbacks: asList(
+        json['recentFeedbacks'],
+      ).map((item) => BackendUserFeedback.fromJson(asMap(item))).toList(),
       inviteRelation: inviteRelationJson == null
           ? null
           : BackendInviteRelationInfo.fromJson(asMap(inviteRelationJson)),
@@ -391,7 +416,9 @@ class BackendUserDetail {
 class BackendAccount {
   const BackendAccount({
     required this.id,
+    this.appCode,
     this.phone,
+    this.email,
     this.nickname,
     this.avatar,
     this.status,
@@ -400,7 +427,9 @@ class BackendAccount {
   });
 
   final String id;
+  final String? appCode;
   final String? phone;
+  final String? email;
   final String? nickname;
   final String? avatar;
   final String? status;
@@ -410,12 +439,75 @@ class BackendAccount {
   factory BackendAccount.fromJson(Map<String, dynamic> json) {
     return BackendAccount(
       id: '${json['id'] ?? ''}',
+      appCode: json['appCode']?.toString(),
       phone: json['phone']?.toString(),
+      email: json['email']?.toString(),
       nickname: json['nickname']?.toString(),
       avatar: json['avatar']?.toString(),
       status: json['status']?.toString(),
       createdAt: json['createdAt']?.toString(),
       updatedAt: json['updatedAt']?.toString(),
+    );
+  }
+}
+
+class BackendUserProfile {
+  const BackendUserProfile({
+    this.id,
+    this.nickname,
+    this.avatar,
+    this.inviteCode,
+    this.status,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String? id;
+  final String? nickname;
+  final String? avatar;
+  final String? inviteCode;
+  final String? status;
+  final String? createdAt;
+  final String? updatedAt;
+
+  factory BackendUserProfile.fromJson(Map<String, dynamic> json) {
+    return BackendUserProfile(
+      id: json['id']?.toString(),
+      nickname: json['nickname']?.toString(),
+      avatar: json['avatar']?.toString(),
+      inviteCode: json['inviteCode']?.toString(),
+      status: json['status']?.toString(),
+      createdAt: json['createdAt']?.toString(),
+      updatedAt: json['updatedAt']?.toString(),
+    );
+  }
+}
+
+class BackendUserFeedback {
+  const BackendUserFeedback({
+    required this.id,
+    required this.type,
+    required this.content,
+    required this.status,
+    this.contact,
+    this.createdAt,
+  });
+
+  final String id;
+  final String type;
+  final String content;
+  final String? contact;
+  final String status;
+  final String? createdAt;
+
+  factory BackendUserFeedback.fromJson(Map<String, dynamic> json) {
+    return BackendUserFeedback(
+      id: '${json['id'] ?? ''}',
+      type: '${json['type'] ?? ''}',
+      content: '${json['content'] ?? ''}',
+      contact: json['contact']?.toString(),
+      status: '${json['status'] ?? ''}',
+      createdAt: json['createdAt']?.toString(),
     );
   }
 }
@@ -480,289 +572,6 @@ class BackendPointLedgerItem {
       balanceAfter: (json['balanceAfter'] as num?)?.toInt() ?? 0,
       frozenAfter: (json['frozenAfter'] as num?)?.toInt() ?? 0,
       createdAt: json['createdAt']?.toString(),
-    );
-  }
-}
-
-class BackendWorkOverview {
-  const BackendWorkOverview({
-    required this.todayNewWorks,
-    required this.todayCreatorCount,
-    required this.pendingReviewWorks,
-    required this.abnormalWorks,
-  });
-
-  final int todayNewWorks;
-  final int todayCreatorCount;
-  final int pendingReviewWorks;
-  final int abnormalWorks;
-
-  factory BackendWorkOverview.fromJson(Map<String, dynamic> json) {
-    return BackendWorkOverview(
-      todayNewWorks: (json['todayNewWorks'] as num?)?.toInt() ?? 0,
-      todayCreatorCount: (json['todayCreatorCount'] as num?)?.toInt() ?? 0,
-      pendingReviewWorks: (json['pendingReviewWorks'] as num?)?.toInt() ?? 0,
-      abnormalWorks: (json['abnormalWorks'] as num?)?.toInt() ?? 0,
-    );
-  }
-}
-
-class BackendWorkUserInfo {
-  const BackendWorkUserInfo({
-    required this.userId,
-    this.phone,
-    this.nickname,
-    this.avatar,
-    this.memberStatus,
-    this.registeredAt,
-    this.lastLoginAt,
-    this.accountStatus,
-  });
-
-  final String userId;
-  final String? phone;
-  final String? nickname;
-  final String? avatar;
-  final String? memberStatus;
-  final String? registeredAt;
-  final String? lastLoginAt;
-  final String? accountStatus;
-
-  factory BackendWorkUserInfo.fromJson(Map<String, dynamic> json) {
-    return BackendWorkUserInfo(
-      userId: '${json['userId'] ?? ''}',
-      phone: json['phone']?.toString(),
-      nickname: json['nickname']?.toString(),
-      avatar: json['avatar']?.toString(),
-      memberStatus: json['memberStatus']?.toString(),
-      registeredAt: json['registeredAt']?.toString(),
-      lastLoginAt: json['lastLoginAt']?.toString(),
-      accountStatus: json['accountStatus']?.toString(),
-    );
-  }
-}
-
-class BackendWorkListItem {
-  const BackendWorkListItem({
-    required this.id,
-    required this.title,
-    required this.workType,
-    required this.status,
-    required this.statusLabel,
-    required this.visible,
-    required this.memberWork,
-    this.coverUrl,
-    this.user,
-    this.phone,
-    this.memberStatus,
-    this.createdAt,
-    this.updatedAt,
-  });
-
-  final String id;
-  final String? coverUrl;
-  final String title;
-  final String workType;
-  final BackendWorkUserInfo? user;
-  final String? phone;
-  final String? memberStatus;
-  final bool memberWork;
-  final String status;
-  final String statusLabel;
-  final bool visible;
-  final String? createdAt;
-  final String? updatedAt;
-
-  factory BackendWorkListItem.fromJson(Map<String, dynamic> json) {
-    return BackendWorkListItem(
-      id: '${json['id'] ?? ''}',
-      coverUrl: json['coverUrl']?.toString(),
-      title: '${json['title'] ?? ''}',
-      workType: '${json['workType'] ?? 'VIDEO'}',
-      user: json['user'] == null
-          ? null
-          : BackendWorkUserInfo.fromJson(asMap(json['user'])),
-      phone: json['phone']?.toString(),
-      memberStatus: json['memberStatus']?.toString(),
-      memberWork: json['memberWork'] == true,
-      status: '${json['status'] ?? ''}',
-      statusLabel: '${json['statusLabel'] ?? json['status'] ?? ''}',
-      visible: json['visible'] == true,
-      createdAt: json['createdAt']?.toString(),
-      updatedAt: json['updatedAt']?.toString(),
-    );
-  }
-}
-
-class BackendWorkContentPreview {
-  const BackendWorkContentPreview({
-    required this.workType,
-    this.summary,
-    this.coverUrl,
-    this.providerMediaId,
-    this.fileName,
-    this.mediaUrl,
-    this.prompt,
-    this.lyrics,
-    this.styleTags = const [],
-    this.durationMs,
-    this.failureReason,
-  });
-
-  final String workType;
-  final String? summary;
-  final String? coverUrl;
-  final String? providerMediaId;
-  final String? fileName;
-  final String? mediaUrl;
-  final String? prompt;
-  final String? lyrics;
-  final List<String> styleTags;
-  final int? durationMs;
-  final String? failureReason;
-
-  factory BackendWorkContentPreview.fromJson(Map<String, dynamic> json) {
-    return BackendWorkContentPreview(
-      workType: '${json['workType'] ?? 'VIDEO'}',
-      summary: json['summary']?.toString(),
-      coverUrl: json['coverUrl']?.toString(),
-      providerMediaId: json['providerMediaId']?.toString(),
-      fileName: json['fileName']?.toString(),
-      mediaUrl: json['mediaUrl']?.toString(),
-      prompt: json['prompt']?.toString(),
-      lyrics: json['lyrics']?.toString(),
-      styleTags: asList(json['styleTags']).map((item) => '$item').toList(),
-      durationMs: (json['durationMs'] as num?)?.toInt(),
-      failureReason: json['failureReason']?.toString(),
-    );
-  }
-}
-
-class BackendWorkDebugInfo {
-  const BackendWorkDebugInfo({
-    this.appCode,
-    this.provider,
-    this.providerMediaId,
-    this.generationTaskId,
-    this.expiredAt,
-    this.adminUpdatedAt,
-  });
-
-  final String? appCode;
-  final String? provider;
-  final String? providerMediaId;
-  final String? generationTaskId;
-  final String? expiredAt;
-  final String? adminUpdatedAt;
-
-  factory BackendWorkDebugInfo.fromJson(Map<String, dynamic> json) {
-    return BackendWorkDebugInfo(
-      appCode: json['appCode']?.toString(),
-      provider: json['provider']?.toString(),
-      providerMediaId: json['providerMediaId']?.toString(),
-      generationTaskId: json['generationTaskId']?.toString(),
-      expiredAt: json['expiredAt']?.toString(),
-      adminUpdatedAt: json['adminUpdatedAt']?.toString(),
-    );
-  }
-}
-
-class BackendWorkOperationLogItem {
-  const BackendWorkOperationLogItem({
-    required this.id,
-    required this.operation,
-    this.beforeStatus,
-    this.afterStatus,
-    this.reason,
-    this.operator,
-    this.createdAt,
-  });
-
-  final String id;
-  final String operation;
-  final String? beforeStatus;
-  final String? afterStatus;
-  final String? reason;
-  final String? operator;
-  final String? createdAt;
-
-  factory BackendWorkOperationLogItem.fromJson(Map<String, dynamic> json) {
-    return BackendWorkOperationLogItem(
-      id: '${json['id'] ?? ''}',
-      operation: '${json['operation'] ?? ''}',
-      beforeStatus: json['beforeStatus']?.toString(),
-      afterStatus: json['afterStatus']?.toString(),
-      reason: json['reason']?.toString(),
-      operator: json['operator']?.toString(),
-      createdAt: json['createdAt']?.toString(),
-    );
-  }
-}
-
-class BackendWorkDetail {
-  const BackendWorkDetail({
-    required this.work,
-    required this.user,
-    required this.content,
-    required this.debug,
-    required this.operationLogs,
-  });
-
-  final BackendWorkListItem work;
-  final BackendWorkUserInfo user;
-  final BackendWorkContentPreview content;
-  final BackendWorkDebugInfo debug;
-  final List<BackendWorkOperationLogItem> operationLogs;
-
-  factory BackendWorkDetail.fromJson(Map<String, dynamic> json) {
-    return BackendWorkDetail(
-      work: BackendWorkListItem.fromJson(asMap(json['work'])),
-      user: BackendWorkUserInfo.fromJson(asMap(json['user'])),
-      content: BackendWorkContentPreview.fromJson(asMap(json['content'])),
-      debug: BackendWorkDebugInfo.fromJson(asMap(json['debug'])),
-      operationLogs: asList(json['operationLogs'])
-          .map((item) => BackendWorkOperationLogItem.fromJson(asMap(item)))
-          .toList(),
-    );
-  }
-}
-
-class BackendWorkUserStats {
-  const BackendWorkUserStats({
-    required this.totalWorks,
-    required this.normalWorks,
-    required this.hiddenWorks,
-    required this.deletedWorks,
-    this.latestCreatedAt,
-  });
-
-  final int totalWorks;
-  final int normalWorks;
-  final int hiddenWorks;
-  final int deletedWorks;
-  final String? latestCreatedAt;
-
-  factory BackendWorkUserStats.fromJson(Map<String, dynamic> json) {
-    return BackendWorkUserStats(
-      totalWorks: (json['totalWorks'] as num?)?.toInt() ?? 0,
-      normalWorks: (json['normalWorks'] as num?)?.toInt() ?? 0,
-      hiddenWorks: (json['hiddenWorks'] as num?)?.toInt() ?? 0,
-      deletedWorks: (json['deletedWorks'] as num?)?.toInt() ?? 0,
-      latestCreatedAt: json['latestCreatedAt']?.toString(),
-    );
-  }
-}
-
-class BackendWorkUserOverview {
-  const BackendWorkUserOverview({required this.user, required this.stats});
-
-  final BackendWorkUserInfo user;
-  final BackendWorkUserStats stats;
-
-  factory BackendWorkUserOverview.fromJson(Map<String, dynamic> json) {
-    return BackendWorkUserOverview(
-      user: BackendWorkUserInfo.fromJson(asMap(json['user'])),
-      stats: BackendWorkUserStats.fromJson(asMap(json['stats'])),
     );
   }
 }
@@ -915,179 +724,6 @@ class AdminUser {
   BackendInviteRelationInfo? inviteRelation;
 }
 
-class WorkOverviewStats {
-  const WorkOverviewStats({
-    required this.todayNewWorks,
-    required this.todayCreatorCount,
-    required this.pendingReviewWorks,
-    required this.abnormalWorks,
-  });
-
-  final int todayNewWorks;
-  final int todayCreatorCount;
-  final int pendingReviewWorks;
-  final int abnormalWorks;
-}
-
-class WorkUserInfo {
-  WorkUserInfo({
-    required this.userId,
-    required this.phone,
-    required this.nickname,
-    required this.avatarText,
-    required this.memberStatus,
-    required this.registeredAt,
-    required this.lastLoginAt,
-    required this.accountStatus,
-  });
-
-  final String userId;
-  final String phone;
-  final String nickname;
-  final String avatarText;
-  final MemberStatus memberStatus;
-  final DateTime? registeredAt;
-  final DateTime? lastLoginAt;
-  final UserAccountStatus accountStatus;
-}
-
-class WorkItem {
-  WorkItem({
-    required this.id,
-    required this.coverUrl,
-    required this.title,
-    required this.workType,
-    required this.user,
-    required this.phone,
-    required this.memberStatus,
-    required this.memberWork,
-    required this.status,
-    required this.statusLabel,
-    required this.visible,
-    required this.createdAt,
-    required this.updatedAt,
-  });
-
-  final String id;
-  String? coverUrl;
-  String title;
-  String workType;
-  WorkUserInfo user;
-  String phone;
-  MemberStatus memberStatus;
-  bool memberWork;
-  String status;
-  String statusLabel;
-  bool visible;
-  DateTime? createdAt;
-  DateTime? updatedAt;
-}
-
-class WorkContentPreview {
-  const WorkContentPreview({
-    required this.workType,
-    required this.summary,
-    this.coverUrl,
-    this.providerMediaId,
-    this.fileName,
-    this.mediaUrl,
-    this.prompt,
-    this.lyrics,
-    this.styleTags = const [],
-    this.durationMs,
-    this.failureReason,
-  });
-
-  final String workType;
-  final String summary;
-  final String? coverUrl;
-  final String? providerMediaId;
-  final String? fileName;
-  final String? mediaUrl;
-  final String? prompt;
-  final String? lyrics;
-  final List<String> styleTags;
-  final int? durationMs;
-  final String? failureReason;
-}
-
-class WorkDebugInfo {
-  const WorkDebugInfo({
-    this.appCode,
-    this.provider,
-    this.providerMediaId,
-    this.generationTaskId,
-    this.expiredAt,
-    this.adminUpdatedAt,
-  });
-
-  final String? appCode;
-  final String? provider;
-  final String? providerMediaId;
-  final String? generationTaskId;
-  final DateTime? expiredAt;
-  final DateTime? adminUpdatedAt;
-}
-
-class WorkOperationLog {
-  const WorkOperationLog({
-    required this.id,
-    required this.operation,
-    required this.beforeStatus,
-    required this.afterStatus,
-    required this.reason,
-    required this.operator,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String operation;
-  final String beforeStatus;
-  final String afterStatus;
-  final String reason;
-  final String operator;
-  final DateTime? createdAt;
-}
-
-class WorkDetail {
-  const WorkDetail({
-    required this.work,
-    required this.user,
-    required this.content,
-    required this.debug,
-    required this.operationLogs,
-  });
-
-  final WorkItem work;
-  final WorkUserInfo user;
-  final WorkContentPreview content;
-  final WorkDebugInfo debug;
-  final List<WorkOperationLog> operationLogs;
-}
-
-class WorkUserStats {
-  const WorkUserStats({
-    required this.totalWorks,
-    required this.normalWorks,
-    required this.hiddenWorks,
-    required this.deletedWorks,
-    required this.latestCreatedAt,
-  });
-
-  final int totalWorks;
-  final int normalWorks;
-  final int hiddenWorks;
-  final int deletedWorks;
-  final DateTime? latestCreatedAt;
-}
-
-class WorkUserOverview {
-  const WorkUserOverview({required this.user, required this.stats});
-
-  final WorkUserInfo user;
-  final WorkUserStats stats;
-}
-
 class MemberUser {
   MemberUser({
     required this.userId,
@@ -1224,67 +860,6 @@ class SmsRecord {
   final String? failureReason;
 }
 
-class AdminAccount {
-  const AdminAccount({
-    required this.id,
-    required this.username,
-    required this.name,
-    required this.role,
-    required this.status,
-    required this.lastLoginAt,
-  });
-
-  final String id;
-  final String username;
-  final String name;
-  final String role;
-  final String status;
-  final DateTime lastLoginAt;
-}
-
-class RolePermission {
-  const RolePermission({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.scopes,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final List<String> scopes;
-}
-
-class OperationLog {
-  OperationLog({
-    required this.id,
-    required this.operator,
-    required this.module,
-    required this.type,
-    required this.object,
-    required this.before,
-    required this.after,
-    required this.reason,
-    required this.ip,
-    required this.time,
-  });
-
-  final String id;
-  final String operator;
-  final String module;
-  final String type;
-  final String object;
-  final String before;
-  final String after;
-  final String reason;
-  final String ip;
-  final DateTime time;
-}
-
-/// 后台配置项详情。
-///
-/// 管理端读取 app_configs 时使用，configValueJson 保留后端原始 JSON 字符串。
 class AdminConfigItem {
   const AdminConfigItem({
     required this.configKey,
@@ -1514,266 +1089,6 @@ class VersionChannelPolicy {
 /// 百度 VOD 音色刷新摘要。
 ///
 /// 后台点击“从百度获取音色”后，后端返回本次写入的配置项、数量和更新时间。
-class BaiduVodVoiceRefreshSummary {
-  const BaiduVodVoiceRefreshSummary({
-    required this.configKey,
-    required this.count,
-    this.updatedAt,
-  });
-
-  final String configKey;
-  final int count;
-  final String? updatedAt;
-
-  factory BaiduVodVoiceRefreshSummary.fromJson(Map<String, dynamic> json) {
-    return BaiduVodVoiceRefreshSummary(
-      configKey: '${json['configKey'] ?? ''}',
-      count: (json['count'] as num?)?.toInt() ?? 0,
-      updatedAt: json['updatedAt']?.toString(),
-    );
-  }
-}
-
-/// 百度 VOD 音色展示项。
-///
-/// 字段来自后端 preset.voices，兼容旧的 code/name/language，并新增试听、封面和推荐标记。
-class BaiduVodVoiceItem {
-  const BaiduVodVoiceItem({
-    required this.code,
-    required this.name,
-    required this.language,
-    required this.description,
-    required this.auditionUrl,
-    required this.coverUrl,
-    required this.gender,
-    required this.recommend,
-    required this.newVoice,
-    required this.sortOrder,
-  });
-
-  final String code;
-  final String name;
-  final String language;
-  final String description;
-  final String auditionUrl;
-  final String coverUrl;
-  final String gender;
-  final bool recommend;
-  final bool newVoice;
-  final int sortOrder;
-
-  factory BaiduVodVoiceItem.fromJson(Map<String, dynamic> json) {
-    return BaiduVodVoiceItem(
-      code: '${json['code'] ?? json['voiceId'] ?? ''}',
-      name: '${json['name'] ?? ''}',
-      language: '${json['language'] ?? ''}',
-      description: '${json['description'] ?? ''}',
-      auditionUrl: '${json['auditionUrl'] ?? json['url'] ?? ''}',
-      coverUrl: '${json['coverUrl'] ?? ''}',
-      gender: '${json['gender'] ?? ''}',
-      recommend: json['recommend'] == true,
-      newVoice: json['newVoice'] == true,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-    );
-  }
-}
-
-class DashboardStats {
-  const DashboardStats({
-    required this.newUsersToday,
-    required this.loginUsersToday,
-    required this.ordersToday,
-    required this.revenueTodayCents,
-    required this.smsSentToday,
-    required this.smsLoginSuccessRate,
-  });
-
-  final int newUsersToday;
-  final int loginUsersToday;
-  final int ordersToday;
-  final int revenueTodayCents;
-  final int smsSentToday;
-  final double smsLoginSuccessRate;
-}
-
-class HotCaseCategory {
-  const HotCaseCategory({
-    required this.id,
-    required this.categoryCode,
-    required this.categoryName,
-    required this.sortOrder,
-    required this.status,
-    required this.hotTab,
-    this.createdAt,
-    this.updatedAt,
-  });
-
-  final int id;
-  final String categoryCode;
-  final String categoryName;
-  final int sortOrder;
-  final String status;
-  final bool hotTab;
-  final String? createdAt;
-  final String? updatedAt;
-
-  bool get enabled => status.toUpperCase() == 'ACTIVE';
-
-  factory HotCaseCategory.fromJson(Map<String, dynamic> json) {
-    return HotCaseCategory(
-      id: (json['id'] as num?)?.toInt() ?? 0,
-      categoryCode: '${json['categoryCode'] ?? ''}',
-      categoryName: '${json['categoryName'] ?? ''}',
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-      status: '${json['status'] ?? 'ACTIVE'}',
-      hotTab: json['hotTab'] == true,
-      createdAt: json['createdAt']?.toString(),
-      updatedAt: json['updatedAt']?.toString(),
-    );
-  }
-}
-
-class HotCaseOverview {
-  const HotCaseOverview({
-    required this.totalCases,
-    required this.publishedCases,
-    required this.offlineCases,
-    required this.todayNewCases,
-  });
-
-  final int totalCases;
-  final int publishedCases;
-  final int offlineCases;
-  final int todayNewCases;
-
-  factory HotCaseOverview.fromJson(Map<String, dynamic> json) {
-    return HotCaseOverview(
-      totalCases: (json['totalCases'] as num?)?.toInt() ?? 0,
-      publishedCases: (json['publishedCases'] as num?)?.toInt() ?? 0,
-      offlineCases: (json['offlineCases'] as num?)?.toInt() ?? 0,
-      todayNewCases: (json['todayNewCases'] as num?)?.toInt() ?? 0,
-    );
-  }
-
-  static const empty = HotCaseOverview(
-    totalCases: 0,
-    publishedCases: 0,
-    offlineCases: 0,
-    todayNewCases: 0,
-  );
-}
-
-class HotCaseItem {
-  const HotCaseItem({
-    required this.id,
-    required this.numericId,
-    required this.categoryId,
-    required this.categoryCode,
-    required this.categoryName,
-    required this.title,
-    required this.description,
-    required this.displayLabel,
-    required this.coverUrl,
-    required this.videoUrl,
-    required this.styleName,
-    required this.styleApplicableText,
-    required this.styleExplanationText,
-    this.relatedWorkId,
-    required this.relatedTemplateId,
-    required this.homeRecommended,
-    required this.sortOrder,
-    required this.status,
-    required this.statusLabel,
-    this.scheduledPublishAt,
-    required this.usageCount,
-    required this.remark,
-    this.createdAt,
-    this.updatedAt,
-  });
-
-  final String id;
-  final int numericId;
-  final int categoryId;
-  final String categoryCode;
-  final String categoryName;
-  final String title;
-  final String description;
-  final String displayLabel;
-  final String coverUrl;
-  final String videoUrl;
-  final String styleName;
-  final String styleApplicableText;
-  final String styleExplanationText;
-  final int? relatedWorkId;
-  final String relatedTemplateId;
-  final bool homeRecommended;
-  final int sortOrder;
-  final String status;
-  final String statusLabel;
-  final String? scheduledPublishAt;
-  final int usageCount;
-  final String remark;
-  final String? createdAt;
-  final String? updatedAt;
-
-  bool get published => status.toUpperCase() == 'PUBLISHED';
-
-  factory HotCaseItem.fromJson(Map<String, dynamic> json) {
-    return HotCaseItem(
-      id: '${json['id'] ?? ''}',
-      numericId: (json['numericId'] as num?)?.toInt() ?? 0,
-      categoryId: (json['categoryId'] as num?)?.toInt() ?? 0,
-      categoryCode: '${json['categoryCode'] ?? ''}',
-      categoryName: '${json['categoryName'] ?? ''}',
-      title: '${json['title'] ?? ''}',
-      description: '${json['description'] ?? ''}',
-      displayLabel: '${json['displayLabel'] ?? ''}',
-      coverUrl: '${json['coverUrl'] ?? ''}',
-      videoUrl: '${json['videoUrl'] ?? ''}',
-      styleName: '${json['styleName'] ?? ''}',
-      styleApplicableText: '${json['styleApplicableText'] ?? ''}',
-      styleExplanationText: '${json['styleExplanationText'] ?? ''}',
-      relatedWorkId: (json['relatedWorkId'] as num?)?.toInt(),
-      relatedTemplateId: '${json['relatedTemplateId'] ?? ''}',
-      homeRecommended: json['homeRecommended'] == true,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-      status: '${json['status'] ?? 'DRAFT'}',
-      statusLabel: '${json['statusLabel'] ?? ''}',
-      scheduledPublishAt: json['scheduledPublishAt']?.toString(),
-      usageCount: (json['usageCount'] as num?)?.toInt() ?? 0,
-      remark: '${json['remark'] ?? ''}',
-      createdAt: json['createdAt']?.toString(),
-      updatedAt: json['updatedAt']?.toString(),
-    );
-  }
-}
-
-class HotCaseUploadResult {
-  const HotCaseUploadResult({
-    this.coverUrl = '',
-    this.videoUrl = '',
-    required this.fileName,
-    required this.fileSize,
-    required this.contentType,
-  });
-
-  final String coverUrl;
-  final String videoUrl;
-  final String fileName;
-  final int fileSize;
-  final String contentType;
-
-  factory HotCaseUploadResult.fromJson(Map<String, dynamic> json) {
-    return HotCaseUploadResult(
-      coverUrl: '${json['coverUrl'] ?? ''}',
-      videoUrl: '${json['videoUrl'] ?? ''}',
-      fileName: '${json['fileName'] ?? ''}',
-      fileSize: (json['fileSize'] as num?)?.toInt() ?? 0,
-      contentType: '${json['contentType'] ?? ''}',
-    );
-  }
-}
-
 class InviteRulesConfig {
   const InviteRulesConfig({
     required this.registerRewardPoints,
@@ -1940,7 +1255,7 @@ class TaskCenterRulesConfig {
     );
   }
 
-  /// 默认任务中心规则，用于 demo 模式和后端缺字段兜底。
+  /// 服务端缺字段时使用的安全默认任务中心规则。
   static const defaults = TaskCenterRulesConfig(
     enabled: true,
     checkInRewards: [3, 3, 4, 3, 4, 5, 10],
@@ -2267,10 +1582,9 @@ class AdminAppOption {
 
   String get label {
     return switch (appCode) {
+      'android_interview' => 'Offer Hunter',
+      'zhixingli' => '知行力',
       'solfeggio' => '钢琴视奏',
-      'catsinger' => '喵喵写歌',
-      'catcomic' => '喵漫工坊',
-      'narrate' => '漫剧工坊',
       _ => appCode,
     };
   }
@@ -2446,22 +1760,37 @@ class SolfeggioAdminArrangement {
     };
   }
 
-  SolfeggioAdminArrangement copyWith({String? status}) {
+  SolfeggioAdminArrangement copyWith({
+    int? id,
+    int? songId,
+    String? arrangementKey,
+    String? title,
+    String? mode,
+    String? staffType,
+    String? keySignature,
+    String? timeSignature,
+    int? bpm,
+    bool? phoneModeAvailable,
+    bool? pianoModeAvailable,
+    String? status,
+    Map<String, dynamic>? sheetJson,
+    String? updatedAt,
+  }) {
     return SolfeggioAdminArrangement(
-      id: id,
-      songId: songId,
-      arrangementKey: arrangementKey,
-      title: title,
-      mode: mode,
-      staffType: staffType,
-      keySignature: keySignature,
-      timeSignature: timeSignature,
-      bpm: bpm,
-      phoneModeAvailable: phoneModeAvailable,
-      pianoModeAvailable: pianoModeAvailable,
+      id: id ?? this.id,
+      songId: songId ?? this.songId,
+      arrangementKey: arrangementKey ?? this.arrangementKey,
+      title: title ?? this.title,
+      mode: mode ?? this.mode,
+      staffType: staffType ?? this.staffType,
+      keySignature: keySignature ?? this.keySignature,
+      timeSignature: timeSignature ?? this.timeSignature,
+      bpm: bpm ?? this.bpm,
+      phoneModeAvailable: phoneModeAvailable ?? this.phoneModeAvailable,
+      pianoModeAvailable: pianoModeAvailable ?? this.pianoModeAvailable,
       status: status ?? this.status,
-      sheetJson: sheetJson,
-      updatedAt: updatedAt,
+      sheetJson: sheetJson ?? this.sheetJson,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }
@@ -2480,65 +1809,77 @@ class SolfeggioPublishResult {
   }
 }
 
-class AdminSongModelConfig {
-  const AdminSongModelConfig({
-    required this.id,
-    required this.provider,
-    required this.model,
-    required this.displayName,
-    required this.pricePoints,
-    required this.chargeItemCode,
-    required this.providerName,
-    required this.providerLogoUrl,
-    required this.unitType,
-    required this.pricingVersion,
-    required this.defaultFlag,
-    required this.enabled,
-    required this.sortOrder,
+class SolfeggioCatalogSummary {
+  const SolfeggioCatalogSummary({
+    required this.totalSongs,
+    required this.publishedSongs,
+    required this.copyrightIssues,
+    required this.incompleteSongs,
   });
 
-  final String id;
-  final String provider;
-  final String model;
-  final String displayName;
-  final int pricePoints;
-  final String chargeItemCode;
-  final String providerName;
-  final String providerLogoUrl;
-  final String unitType;
-  final int pricingVersion;
-  final bool defaultFlag;
-  final bool enabled;
-  final int sortOrder;
+  final int totalSongs;
+  final int publishedSongs;
+  final int copyrightIssues;
+  final int incompleteSongs;
 
-  Map<String, Object?> toPayload() {
-    return {
-      'provider': provider,
-      'model': model,
-      'displayName': displayName,
-      'pricePoints': pricePoints,
-      'chargeItemCode': chargeItemCode,
-      'defaultFlag': defaultFlag,
-      'enabled': enabled,
-      'sortOrder': sortOrder,
-    };
+  factory SolfeggioCatalogSummary.fromJson(Map<String, dynamic> json) {
+    return SolfeggioCatalogSummary(
+      totalSongs: (json['totalSongs'] as num?)?.toInt() ?? 0,
+      publishedSongs: (json['publishedSongs'] as num?)?.toInt() ?? 0,
+      copyrightIssues:
+          (json['copyrightIssueSongs'] as num?)?.toInt() ??
+          (json['copyrightIssues'] as num?)?.toInt() ??
+          0,
+      incompleteSongs: (json['incompleteSongs'] as num?)?.toInt() ?? 0,
+    );
   }
+}
 
-  factory AdminSongModelConfig.fromJson(Map<String, dynamic> json) {
-    return AdminSongModelConfig(
-      id: '${json['id'] ?? ''}',
-      provider: '${json['provider'] ?? 'minimax'}',
-      model: '${json['model'] ?? ''}',
-      displayName: '${json['displayName'] ?? ''}',
-      pricePoints: (json['pricePoints'] as num?)?.toInt() ?? 100,
-      chargeItemCode: '${json['chargeItemCode'] ?? ''}',
-      providerName: '${json['providerName'] ?? ''}',
-      providerLogoUrl: '${json['providerLogoUrl'] ?? ''}',
-      unitType: '${json['unitType'] ?? ''}',
-      pricingVersion: (json['pricingVersion'] as num?)?.toInt() ?? 1,
-      defaultFlag: json['defaultFlag'] == true,
-      enabled: json['enabled'] != false,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+class SolfeggioCheckItem {
+  const SolfeggioCheckItem({
+    required this.code,
+    required this.label,
+    required this.message,
+    required this.severity,
+    required this.path,
+  });
+
+  final String code;
+  final String label;
+  final String message;
+  final String severity;
+  final String path;
+
+  bool get passed => severity.toUpperCase() == 'PASS';
+
+  factory SolfeggioCheckItem.fromJson(Map<String, dynamic> json) {
+    return SolfeggioCheckItem(
+      code: '${json['code'] ?? ''}',
+      label: '${json['label'] ?? ''}',
+      message: '${json['message'] ?? ''}',
+      severity: '${json['severity'] ?? ''}',
+      path: '${json['path'] ?? ''}',
+    );
+  }
+}
+
+class SolfeggioPublishCheck {
+  const SolfeggioPublishCheck({required this.valid, required this.checks});
+
+  final bool valid;
+  final List<SolfeggioCheckItem> checks;
+
+  int get errors =>
+      checks.where((item) => item.severity.toUpperCase() == 'ERROR').length;
+  int get warnings =>
+      checks.where((item) => item.severity.toUpperCase() == 'WARNING').length;
+
+  factory SolfeggioPublishCheck.fromJson(Map<String, dynamic> json) {
+    return SolfeggioPublishCheck(
+      valid: json['valid'] == true,
+      checks: asList(
+        json['checks'],
+      ).map((item) => SolfeggioCheckItem.fromJson(asMap(item))).toList(),
     );
   }
 }
@@ -2892,151 +2233,10 @@ class PointChargeBatch {
   }
 }
 
-class AdminSongScenarioQuestion {
-  const AdminSongScenarioQuestion({
-    required this.questionCode,
-    required this.questionText,
-    required this.answerTags,
-    required this.required,
-    required this.sortOrder,
-  });
-
-  final String questionCode;
-  final String questionText;
-  final List<String> answerTags;
-  final bool required;
-  final int sortOrder;
-
-  Map<String, Object?> toPayload() {
-    return {
-      'questionCode': questionCode,
-      'questionText': questionText,
-      'answerTags': answerTags,
-      'required': required,
-      'sortOrder': sortOrder,
-    };
-  }
-
-  factory AdminSongScenarioQuestion.fromJson(Map<String, dynamic> json) {
-    return AdminSongScenarioQuestion(
-      questionCode: '${json['questionCode'] ?? ''}',
-      questionText: '${json['questionText'] ?? ''}',
-      answerTags: _stringList(json['answerTags']),
-      required: json['required'] != false,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-    );
-  }
-}
-
-class AdminSongScenarioConfig {
-  const AdminSongScenarioConfig({
-    required this.id,
-    required this.sceneCode,
-    required this.name,
-    required this.description,
-    required this.questions,
-    required this.enabled,
-    required this.sortOrder,
-  });
-
-  final String id;
-  final String sceneCode;
-  final String name;
-  final String description;
-  final List<AdminSongScenarioQuestion> questions;
-  final bool enabled;
-  final int sortOrder;
-
-  Map<String, Object?> toPayload() {
-    return {
-      'sceneCode': sceneCode,
-      'name': name,
-      'description': description,
-      'enabled': enabled,
-      'sortOrder': sortOrder,
-      'questions': [for (final item in questions) item.toPayload()],
-    };
-  }
-
-  factory AdminSongScenarioConfig.fromJson(Map<String, dynamic> json) {
-    return AdminSongScenarioConfig(
-      id: '${json['id'] ?? ''}',
-      sceneCode: '${json['sceneCode'] ?? ''}',
-      name: '${json['name'] ?? ''}',
-      description: '${json['description'] ?? ''}',
-      questions: asList(
-        json['questions'],
-      ).map((item) => AdminSongScenarioQuestion.fromJson(asMap(item))).toList(),
-      enabled: json['enabled'] != false,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-    );
-  }
-}
-
-class AdminSongExampleConfig {
-  const AdminSongExampleConfig({
-    required this.id,
-    required this.title,
-    required this.coverUrl,
-    required this.audioUrl,
-    required this.lyrics,
-    required this.styleTags,
-    required this.lyricTimeline,
-    required this.enabled,
-    required this.hotFlag,
-    required this.sortOrder,
-  });
-
-  final String id;
-  final String title;
-  final String coverUrl;
-  final String audioUrl;
-  final String lyrics;
-  final List<String> styleTags;
-  final List<Map<String, dynamic>> lyricTimeline;
-  final bool enabled;
-  final bool hotFlag;
-  final int sortOrder;
-
-  Map<String, Object?> toPayload() {
-    return {
-      'title': title,
-      'coverUrl': coverUrl,
-      'audioUrl': audioUrl,
-      'lyrics': lyrics,
-      'styleTags': styleTags,
-      'lyricTimeline': lyricTimeline,
-      'enabled': enabled,
-      'hotFlag': hotFlag,
-      'sortOrder': sortOrder,
-    };
-  }
-
-  factory AdminSongExampleConfig.fromJson(Map<String, dynamic> json) {
-    return AdminSongExampleConfig(
-      id: '${json['id'] ?? ''}',
-      title: '${json['title'] ?? ''}',
-      coverUrl: '${json['coverUrl'] ?? ''}',
-      audioUrl: '${json['audioUrl'] ?? ''}',
-      lyrics: '${json['lyrics'] ?? ''}',
-      styleTags: _stringList(json['styleTags']),
-      lyricTimeline: asList(
-        json['lyricTimeline'],
-      ).map((item) => asMap(item)).toList(),
-      enabled: json['enabled'] != false,
-      hotFlag: json['hotFlag'] == true,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-    );
-  }
-}
-
-/// 反馈类型枚举
 enum FeedbackType { suggestion, bug, complaint, other }
 
-/// 反馈状态枚举
 enum FeedbackStatus { pending, processing, resolved, closed }
 
-/// 用户反馈模型
 class UserFeedback {
   const UserFeedback({
     required this.id,
@@ -3152,4 +2352,806 @@ List<String> _stringList(Object? value) {
   }
   final text = '${value ?? ''}'.trim();
   return text.isEmpty ? <String>[] : <String>[text];
+}
+
+/// 后台首页真实聚合数据。
+class AdminDashboardOverview {
+  const AdminDashboardOverview({
+    required this.summary,
+    required this.userTrend,
+    required this.orderTrend,
+    required this.alerts,
+    required this.range,
+    required this.comparisons,
+    required this.appStatus,
+    this.updatedAt,
+  });
+
+  final AdminDashboardSummary summary;
+  final List<AdminDashboardTrend> userTrend;
+  final List<AdminDashboardTrend> orderTrend;
+  final List<AdminDashboardAlert> alerts;
+  final AdminDashboardRange range;
+  final DateTime? updatedAt;
+  final Map<String, AdminDashboardComparison> comparisons;
+  final AdminDashboardAppStatus appStatus;
+
+  factory AdminDashboardOverview.fromJson(Map<String, dynamic> json) {
+    return AdminDashboardOverview(
+      summary: AdminDashboardSummary.fromJson(asMap(json['summary'])),
+      userTrend: asList(
+        json['userTrend'],
+      ).map((item) => AdminDashboardTrend.fromJson(asMap(item))).toList(),
+      orderTrend: asList(
+        json['orderTrend'],
+      ).map((item) => AdminDashboardTrend.fromJson(asMap(item))).toList(),
+      alerts: asList(
+        json['alerts'],
+      ).map((item) => AdminDashboardAlert.fromJson(asMap(item))).toList(),
+      range: AdminDashboardRange.fromJson(asMap(json['range'])),
+      updatedAt: _adminDate(json['updatedAt']),
+      comparisons: asMap(json['comparisons']).map(
+        (key, value) =>
+            MapEntry(key, AdminDashboardComparison.fromJson(asMap(value))),
+      ),
+      appStatus: AdminDashboardAppStatus.fromJson(asMap(json['appStatus'])),
+    );
+  }
+}
+
+class AdminDashboardRange {
+  const AdminDashboardRange({required this.from, required this.to});
+
+  final String from;
+  final String to;
+
+  factory AdminDashboardRange.fromJson(Map<String, dynamic> json) {
+    return AdminDashboardRange(
+      from: '${json['from'] ?? ''}',
+      to: '${json['to'] ?? ''}',
+    );
+  }
+}
+
+class AdminDashboardComparison {
+  const AdminDashboardComparison({
+    required this.deltaRate,
+    required this.comparisonLabel,
+  });
+
+  final double deltaRate;
+  final String comparisonLabel;
+
+  factory AdminDashboardComparison.fromJson(Map<String, dynamic> json) {
+    return AdminDashboardComparison(
+      deltaRate: (json['deltaRate'] as num?)?.toDouble() ?? 0,
+      comparisonLabel: '${json['comparisonLabel'] ?? '较昨日'}',
+    );
+  }
+}
+
+class AdminDashboardAppStatus {
+  const AdminDashboardAppStatus({
+    required this.appCode,
+    required this.displayName,
+    required this.latestVersion,
+    required this.versionPolicyEnabled,
+    required this.apiStatus,
+  });
+
+  final String appCode;
+  final String displayName;
+  final String latestVersion;
+  final bool versionPolicyEnabled;
+  final String apiStatus;
+
+  factory AdminDashboardAppStatus.fromJson(Map<String, dynamic> json) {
+    return AdminDashboardAppStatus(
+      appCode: '${json['appCode'] ?? ''}',
+      displayName: '${json['displayName'] ?? ''}',
+      latestVersion: '${json['latestVersion'] ?? ''}',
+      versionPolicyEnabled: json['versionPolicyEnabled'] == true,
+      apiStatus: '${json['apiStatus'] ?? ''}',
+    );
+  }
+}
+
+class AdminDashboardSummary {
+  const AdminDashboardSummary({
+    required this.totalUsers,
+    required this.newUsersToday,
+    required this.loginUsersToday,
+    required this.ordersToday,
+    required this.revenueTodayCents,
+    required this.smsSentToday,
+    required this.smsLoginSuccessRate,
+  });
+
+  final int totalUsers;
+  final int newUsersToday;
+  final int loginUsersToday;
+  final int ordersToday;
+  final int revenueTodayCents;
+  final int smsSentToday;
+  final double smsLoginSuccessRate;
+
+  factory AdminDashboardSummary.fromJson(Map<String, dynamic> json) {
+    return AdminDashboardSummary(
+      totalUsers: (json['totalUsers'] as num?)?.toInt() ?? 0,
+      newUsersToday: (json['newUsersToday'] as num?)?.toInt() ?? 0,
+      loginUsersToday: (json['loginUsersToday'] as num?)?.toInt() ?? 0,
+      ordersToday: (json['ordersToday'] as num?)?.toInt() ?? 0,
+      revenueTodayCents: (json['revenueTodayCents'] as num?)?.toInt() ?? 0,
+      smsSentToday: (json['smsSentToday'] as num?)?.toInt() ?? 0,
+      smsLoginSuccessRate:
+          (json['smsLoginSuccessRate'] as num?)?.toDouble() ?? 0,
+    );
+  }
+}
+
+class AdminDashboardTrend {
+  const AdminDashboardTrend({
+    required this.date,
+    required this.label,
+    required this.value,
+  });
+
+  final String date;
+  final String label;
+  final int value;
+
+  factory AdminDashboardTrend.fromJson(Map<String, dynamic> json) {
+    return AdminDashboardTrend(
+      date: '${json['date'] ?? ''}',
+      label: '${json['label'] ?? ''}',
+      value: (json['value'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class AdminDashboardAlert {
+  const AdminDashboardAlert({
+    required this.severity,
+    required this.message,
+    required this.type,
+    this.targetId,
+    this.happenedAt,
+  });
+
+  final String severity;
+  final String message;
+  final String type;
+  final String? targetId;
+  final DateTime? happenedAt;
+
+  factory AdminDashboardAlert.fromJson(Map<String, dynamic> json) {
+    return AdminDashboardAlert(
+      severity: '${json['severity'] ?? ''}',
+      message: '${json['message'] ?? ''}',
+      type: '${json['type'] ?? ''}',
+      targetId: json['targetId']?.toString(),
+      happenedAt: _adminDate(json['happenedAt']),
+    );
+  }
+}
+
+/// 后台会员权益列表项。
+class AdminMembershipRecord {
+  const AdminMembershipRecord({
+    required this.userId,
+    required this.phoneMasked,
+    required this.nickname,
+    required this.entitlementCode,
+    required this.status,
+    this.sourceOrderNo,
+    this.startAt,
+    this.endAt,
+    this.updatedAt,
+  });
+
+  final String userId;
+  final String phoneMasked;
+  final String nickname;
+  final String entitlementCode;
+  final String status;
+  final String? sourceOrderNo;
+  final DateTime? startAt;
+  final DateTime? endAt;
+  final DateTime? updatedAt;
+
+  factory AdminMembershipRecord.fromJson(Map<String, dynamic> json) {
+    return AdminMembershipRecord(
+      userId: '${json['userId'] ?? ''}',
+      phoneMasked: '${json['phoneMasked'] ?? ''}',
+      nickname: '${json['nickname'] ?? ''}',
+      entitlementCode: '${json['entitlementCode'] ?? 'VIP'}',
+      status: '${json['status'] ?? 'NONE'}',
+      sourceOrderNo: json['sourceOrderNo']?.toString(),
+      startAt: _adminDate(json['startAt']),
+      endAt: _adminDate(json['endAt']),
+      updatedAt: _adminDate(json['updatedAt']),
+    );
+  }
+}
+
+/// 后台积分账户响应。
+class AdminPointAccountRecord {
+  const AdminPointAccountRecord({
+    required this.userId,
+    required this.phoneMasked,
+    required this.status,
+    required this.availablePoints,
+    required this.frozenPoints,
+    required this.permanentAvailablePoints,
+    required this.memberAvailablePoints,
+    this.updatedAt,
+  });
+
+  final String userId;
+  final String phoneMasked;
+  final String status;
+  final int availablePoints;
+  final int frozenPoints;
+  final int permanentAvailablePoints;
+  final int memberAvailablePoints;
+  final DateTime? updatedAt;
+
+  factory AdminPointAccountRecord.fromJson(Map<String, dynamic> json) {
+    return AdminPointAccountRecord(
+      userId: '${json['userId'] ?? ''}',
+      phoneMasked: '${json['phoneMasked'] ?? ''}',
+      status: '${json['status'] ?? 'ACTIVE'}',
+      availablePoints: (json['availablePoints'] as num?)?.toInt() ?? 0,
+      frozenPoints: (json['frozenPoints'] as num?)?.toInt() ?? 0,
+      permanentAvailablePoints:
+          (json['permanentAvailablePoints'] as num?)?.toInt() ?? 0,
+      memberAvailablePoints:
+          (json['memberAvailablePoints'] as num?)?.toInt() ?? 0,
+      updatedAt: _adminDate(json['updatedAt']),
+    );
+  }
+}
+
+/// 后台支付订单列表与详情项。
+class AdminPaymentOrderRecord {
+  const AdminPaymentOrderRecord({
+    required this.orderNo,
+    required this.userId,
+    required this.userPhoneMasked,
+    required this.userStatus,
+    required this.productId,
+    required this.productCode,
+    required this.productType,
+    required this.productName,
+    required this.amountCents,
+    required this.currency,
+    required this.channel,
+    required this.status,
+    required this.providerOrderNo,
+    required this.hiddenFromUser,
+    this.cardType,
+    this.paidAt,
+    this.expiresAt,
+    this.hiddenFromUserAt,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String orderNo;
+  final String userId;
+  final String userPhoneMasked;
+  final String userStatus;
+  final String productId;
+  final String productCode;
+  final String productType;
+  final int? cardType;
+  final String productName;
+  final int amountCents;
+  final String currency;
+  final String channel;
+  final String status;
+  final String providerOrderNo;
+  final DateTime? paidAt;
+  final DateTime? expiresAt;
+  final bool hiddenFromUser;
+  final DateTime? hiddenFromUserAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  factory AdminPaymentOrderRecord.fromJson(Map<String, dynamic> json) {
+    return AdminPaymentOrderRecord(
+      orderNo: '${json['orderNo'] ?? ''}',
+      userId: '${json['userId'] ?? ''}',
+      userPhoneMasked: '${json['userPhoneMasked'] ?? ''}',
+      userStatus: '${json['userStatus'] ?? ''}',
+      productId: '${json['productId'] ?? ''}',
+      productCode: '${json['productCode'] ?? ''}',
+      productType: '${json['productType'] ?? ''}',
+      cardType: (json['cardType'] as num?)?.toInt(),
+      productName: '${json['productName'] ?? ''}',
+      amountCents: (json['amountCents'] as num?)?.toInt() ?? 0,
+      currency: '${json['currency'] ?? ''}',
+      channel: '${json['channel'] ?? ''}',
+      status: '${json['status'] ?? ''}',
+      providerOrderNo: '${json['providerOrderNo'] ?? ''}',
+      paidAt: _adminDate(json['paidAt']),
+      expiresAt: _adminDate(json['expiresAt']),
+      hiddenFromUser: json['hiddenFromUser'] == true,
+      hiddenFromUserAt: _adminDate(json['hiddenFromUserAt']),
+      createdAt: _adminDate(json['createdAt']),
+      updatedAt: _adminDate(json['updatedAt']),
+    );
+  }
+}
+
+/// 后台商品模型。
+class AdminProductRecord {
+  const AdminProductRecord({
+    required this.id,
+    required this.appCode,
+    required this.productCode,
+    required this.productName,
+    required this.productType,
+    required this.purchaseType,
+    required this.requiresActiveSubscription,
+    required this.amountCents,
+    required this.priority,
+    required this.vipDays,
+    required this.pointsAmount,
+    required this.pointsCycleDays,
+    required this.status,
+    required this.source,
+    required this.persisted,
+    required this.editable,
+    required this.immutableFields,
+    this.publishedAt,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String id;
+  final String appCode;
+  final String productCode;
+  final String productName;
+  final String productType;
+  final String purchaseType;
+  final bool requiresActiveSubscription;
+  final int amountCents;
+  final int priority;
+  final int vipDays;
+  final int pointsAmount;
+  final int? pointsCycleDays;
+  final int status;
+  final String source;
+  final bool persisted;
+  final bool editable;
+  final List<String> immutableFields;
+  final DateTime? publishedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  bool get enabled => status == 1;
+
+  factory AdminProductRecord.fromJson(Map<String, dynamic> json) {
+    return AdminProductRecord(
+      id: '${json['id'] ?? ''}',
+      appCode: '${json['appCode'] ?? ''}',
+      productCode: '${json['productCode'] ?? ''}',
+      productName: '${json['productName'] ?? ''}',
+      productType: '${json['productType'] ?? ''}',
+      purchaseType: '${json['purchaseType'] ?? ''}',
+      requiresActiveSubscription: json['requiresActiveSubscription'] == true,
+      amountCents: (json['amountCents'] as num?)?.toInt() ?? 0,
+      priority: (json['priority'] as num?)?.toInt() ?? 0,
+      vipDays: (json['vipDays'] as num?)?.toInt() ?? 0,
+      pointsAmount: (json['pointsAmount'] as num?)?.toInt() ?? 0,
+      pointsCycleDays: (json['pointsCycleDays'] as num?)?.toInt(),
+      status: (json['status'] as num?)?.toInt() ?? 0,
+      source: '${json['source'] ?? ''}',
+      persisted: json['persisted'] == true,
+      editable: json['editable'] != false,
+      immutableFields: _stringList(json['immutableFields']),
+      publishedAt: _adminDate(json['publishedAt']),
+      createdAt: _adminDate(json['createdAt']),
+      updatedAt: _adminDate(json['updatedAt']),
+    );
+  }
+
+  Map<String, Object?> toPayload() => {
+    'productCode': productCode,
+    'productName': productName,
+    'productType': productType,
+    'purchaseType': purchaseType,
+    'requiresActiveSubscription': requiresActiveSubscription,
+    'amountCents': amountCents,
+    'priority': priority,
+    'vipDays': vipDays,
+    'pointsAmount': pointsAmount,
+    'pointsCycleDays': pointsCycleDays,
+    'status': status,
+  };
+}
+
+/// 后台资源台账模型。
+class AdminResourceRecord {
+  const AdminResourceRecord({
+    required this.resourceId,
+    required this.appCode,
+    required this.resourceType,
+    required this.sourceType,
+    required this.storageMode,
+    required this.status,
+    required this.originalFilename,
+    required this.contentType,
+    required this.sizeBytes,
+    required this.localObjectKey,
+    required this.localPath,
+    required this.localPublicUrl,
+    required this.ossProvider,
+    required this.ossBucket,
+    required this.ossRegion,
+    required this.ossObjectKey,
+    required this.ossPublicUrl,
+    required this.failureReason,
+    required this.retryCount,
+    required this.overdueReason,
+    required this.businessReferences,
+    this.ossType,
+    this.localRetainUntilAt,
+    this.localDeletedAt,
+    this.ossRetainUntilAt,
+    this.ossDeletedAt,
+    this.lastCheckedAt,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String resourceId;
+  final String appCode;
+  final String resourceType;
+  final String sourceType;
+  final String storageMode;
+  final String status;
+  final String originalFilename;
+  final String contentType;
+  final int sizeBytes;
+  final String localObjectKey;
+  final String localPath;
+  final String localPublicUrl;
+  final DateTime? localRetainUntilAt;
+  final DateTime? localDeletedAt;
+  final String ossProvider;
+  final int? ossType;
+  final String ossBucket;
+  final String ossRegion;
+  final String ossObjectKey;
+  final String ossPublicUrl;
+  final DateTime? ossRetainUntilAt;
+  final DateTime? ossDeletedAt;
+  final String failureReason;
+  final int retryCount;
+  final String overdueReason;
+  final DateTime? lastCheckedAt;
+  final List<Map<String, dynamic>> businessReferences;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  bool get canRetry => status.toUpperCase() == 'OSS_UPLOAD_FAILED';
+  bool get canDelete => status.toUpperCase() != 'DELETED';
+
+  factory AdminResourceRecord.fromJson(Map<String, dynamic> json) {
+    return AdminResourceRecord(
+      resourceId: '${json['resourceId'] ?? ''}',
+      appCode: '${json['appCode'] ?? ''}',
+      resourceType: '${json['resourceType'] ?? ''}',
+      sourceType: '${json['sourceType'] ?? ''}',
+      storageMode: '${json['storageMode'] ?? ''}',
+      status: '${json['status'] ?? ''}',
+      originalFilename: '${json['originalFilename'] ?? ''}',
+      contentType: '${json['contentType'] ?? ''}',
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+      localObjectKey: '${json['localObjectKey'] ?? ''}',
+      localPath: '${json['localPath'] ?? ''}',
+      localPublicUrl: '${json['localPublicUrl'] ?? ''}',
+      localRetainUntilAt: _adminDate(json['localRetainUntilAt']),
+      localDeletedAt: _adminDate(json['localDeletedAt']),
+      ossProvider: '${json['ossProvider'] ?? ''}',
+      ossType: (json['ossType'] as num?)?.toInt(),
+      ossBucket: '${json['ossBucket'] ?? ''}',
+      ossRegion: '${json['ossRegion'] ?? ''}',
+      ossObjectKey: '${json['ossObjectKey'] ?? ''}',
+      ossPublicUrl: '${json['ossPublicUrl'] ?? ''}',
+      ossRetainUntilAt: _adminDate(json['ossRetainUntilAt']),
+      ossDeletedAt: _adminDate(json['ossDeletedAt']),
+      failureReason: '${json['failureReason'] ?? ''}',
+      retryCount: (json['retryCount'] as num?)?.toInt() ?? 0,
+      overdueReason: '${json['overdueReason'] ?? ''}',
+      lastCheckedAt: _adminDate(json['lastCheckedAt']),
+      businessReferences: asList(
+        json['businessReferences'],
+      ).map((item) => asMap(item)).toList(),
+      createdAt: _adminDate(json['createdAt']),
+      updatedAt: _adminDate(json['updatedAt']),
+    );
+  }
+}
+
+class AdminReviewAccount {
+  const AdminReviewAccount({
+    required this.enabled,
+    required this.appCode,
+    required this.phone,
+    required this.created,
+    required this.frozen,
+    required this.appleIapEnabled,
+    required this.reviewSandboxSupported,
+    required this.reviewSandboxEnabled,
+    required this.sandboxPayAllowed,
+    this.userId,
+    this.status,
+  });
+
+  final bool enabled;
+  final String appCode;
+  final String phone;
+  final bool created;
+  final String? userId;
+  final String? status;
+  final bool frozen;
+  final bool appleIapEnabled;
+  final bool reviewSandboxSupported;
+  final bool reviewSandboxEnabled;
+  final bool sandboxPayAllowed;
+
+  factory AdminReviewAccount.fromJson(Map<String, dynamic> json) {
+    return AdminReviewAccount(
+      enabled: json['enabled'] == true,
+      appCode: '${json['appCode'] ?? ''}',
+      phone: '${json['phone'] ?? ''}',
+      created: json['created'] == true,
+      userId: json['userId']?.toString(),
+      status: json['status']?.toString(),
+      frozen: json['frozen'] == true,
+      appleIapEnabled: json['appleIapEnabled'] == true,
+      reviewSandboxSupported: json['reviewSandboxSupported'] == true,
+      reviewSandboxEnabled: json['reviewSandboxEnabled'] == true,
+      sandboxPayAllowed: json['sandboxPayAllowed'] == true,
+    );
+  }
+}
+
+class AdminRoleRecord {
+  const AdminRoleRecord({
+    required this.id,
+    required this.roleCode,
+    required this.roleName,
+    required this.superAdmin,
+    required this.enabled,
+    required this.permissions,
+  });
+
+  final String id;
+  final String roleCode;
+  final String roleName;
+  final bool superAdmin;
+  final bool enabled;
+  final List<String> permissions;
+
+  factory AdminRoleRecord.fromJson(Map<String, dynamic> json) {
+    return AdminRoleRecord(
+      id: '${json['id'] ?? ''}',
+      roleCode: '${json['roleCode'] ?? ''}',
+      roleName: '${json['roleName'] ?? ''}',
+      superAdmin: json['superAdmin'] == true,
+      enabled: json['enabled'] == true,
+      permissions: _stringList(json['permissions']),
+    );
+  }
+}
+
+class AdminAuditLogRecord {
+  const AdminAuditLogRecord({
+    required this.id,
+    required this.appCode,
+    required this.adminUsername,
+    required this.module,
+    required this.action,
+    required this.targetType,
+    required this.targetId,
+    required this.reason,
+    required this.beforeJson,
+    required this.afterJson,
+    required this.traceId,
+    this.createdAt,
+  });
+
+  final String id;
+  final String appCode;
+  final String adminUsername;
+  final String module;
+  final String action;
+  final String targetType;
+  final String targetId;
+  final String reason;
+  final String beforeJson;
+  final String afterJson;
+  final String traceId;
+  final DateTime? createdAt;
+
+  factory AdminAuditLogRecord.fromJson(Map<String, dynamic> json) {
+    return AdminAuditLogRecord(
+      id: '${json['id'] ?? ''}',
+      appCode: '${json['appCode'] ?? ''}',
+      adminUsername: '${json['adminUsername'] ?? ''}',
+      module: '${json['module'] ?? ''}',
+      action: '${json['action'] ?? ''}',
+      targetType: '${json['targetType'] ?? ''}',
+      targetId: '${json['targetId'] ?? ''}',
+      reason: '${json['reason'] ?? ''}',
+      beforeJson: '${json['beforeJson'] ?? ''}',
+      afterJson: '${json['afterJson'] ?? ''}',
+      traceId: '${json['traceId'] ?? ''}',
+      createdAt: _adminDate(json['createdAt']),
+    );
+  }
+}
+
+class OfferHunterDashboard {
+  const OfferHunterDashboard({
+    required this.activeVersion,
+    required this.categories,
+    required this.modules,
+    required this.points,
+    required this.publishedPoints,
+    required this.questions,
+    required this.publishedQuestions,
+    this.lastSeedAt,
+  });
+
+  final String activeVersion;
+  final int categories;
+  final int modules;
+  final int points;
+  final int publishedPoints;
+  final int questions;
+  final int publishedQuestions;
+  final DateTime? lastSeedAt;
+
+  factory OfferHunterDashboard.fromJson(Map<String, dynamic> json) {
+    return OfferHunterDashboard(
+      activeVersion: '${json['activeVersion'] ?? ''}',
+      categories: (json['categories'] as num?)?.toInt() ?? 0,
+      modules: (json['modules'] as num?)?.toInt() ?? 0,
+      points: (json['points'] as num?)?.toInt() ?? 0,
+      publishedPoints: (json['publishedPoints'] as num?)?.toInt() ?? 0,
+      questions: (json['questions'] as num?)?.toInt() ?? 0,
+      publishedQuestions: (json['publishedQuestions'] as num?)?.toInt() ?? 0,
+      lastSeedAt: _adminDate(json['lastSeedAt']),
+    );
+  }
+}
+
+class OfferHunterCategory {
+  const OfferHunterCategory({
+    required this.categoryId,
+    required this.code,
+    required this.title,
+    required this.description,
+    required this.sortOrder,
+  });
+
+  final String categoryId;
+  final String code;
+  final String title;
+  final String description;
+  final int sortOrder;
+
+  factory OfferHunterCategory.fromJson(Map<String, dynamic> json) {
+    return OfferHunterCategory(
+      categoryId: '${json['categoryId'] ?? ''}',
+      code: '${json['code'] ?? ''}',
+      title: '${json['title'] ?? ''}',
+      description: '${json['description'] ?? ''}',
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class OfferHunterPoint {
+  const OfferHunterPoint({
+    required this.pointId,
+    required this.categoryId,
+    required this.moduleId,
+    required this.title,
+    required this.summary,
+    required this.tags,
+    required this.difficulty,
+    required this.estimatedMinutes,
+    required this.published,
+    required this.questionCount,
+    required this.sortOrder,
+    required this.blocks,
+  });
+
+  final String pointId;
+  final String categoryId;
+  final String moduleId;
+  final String title;
+  final String summary;
+  final List<String> tags;
+  final String difficulty;
+  final int estimatedMinutes;
+  final bool published;
+  final int questionCount;
+  final int sortOrder;
+  final List<Map<String, dynamic>> blocks;
+
+  String get detail =>
+      blocks.map((item) => '${item['content'] ?? ''}').join('\n');
+
+  factory OfferHunterPoint.fromJson(Map<String, dynamic> json) {
+    return OfferHunterPoint(
+      pointId: '${json['pointId'] ?? ''}',
+      categoryId: '${json['categoryId'] ?? ''}',
+      moduleId: '${json['moduleId'] ?? ''}',
+      title: '${json['title'] ?? ''}',
+      summary: '${json['summary'] ?? ''}',
+      tags: _stringList(json['tags']),
+      difficulty: '${json['difficulty'] ?? ''}',
+      estimatedMinutes: (json['estimatedMinutes'] as num?)?.toInt() ?? 0,
+      published: json['published'] == true,
+      questionCount: (json['questionCount'] as num?)?.toInt() ?? 0,
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+      blocks: asList(json['blocks']).map((item) => asMap(item)).toList(),
+    );
+  }
+}
+
+class OfferHunterQuestion {
+  const OfferHunterQuestion({
+    required this.questionId,
+    required this.categoryId,
+    required this.pointId,
+    required this.title,
+    required this.prompt,
+    required this.answer,
+    required this.tags,
+    required this.difficulty,
+    required this.frequency,
+    required this.published,
+    required this.sortOrder,
+  });
+
+  final String questionId;
+  final String categoryId;
+  final String pointId;
+  final String title;
+  final String prompt;
+  final String answer;
+  final List<String> tags;
+  final String difficulty;
+  final String frequency;
+  final bool published;
+  final int sortOrder;
+
+  factory OfferHunterQuestion.fromJson(Map<String, dynamic> json) {
+    return OfferHunterQuestion(
+      questionId: '${json['questionId'] ?? ''}',
+      categoryId: '${json['categoryId'] ?? ''}',
+      pointId: '${json['pointId'] ?? ''}',
+      title: '${json['title'] ?? ''}',
+      prompt: '${json['prompt'] ?? ''}',
+      answer: '${json['answer'] ?? ''}',
+      tags: _stringList(json['tags']),
+      difficulty: '${json['difficulty'] ?? ''}',
+      frequency: '${json['frequency'] ?? ''}',
+      published: json['published'] == true,
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+DateTime? _adminDate(Object? value) {
+  final text = value?.toString();
+  return text == null || text.isEmpty ? null : DateTime.tryParse(text);
 }

@@ -3,29 +3,38 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-const sidebarColor = Color(0xFF111827);
-const pageBackground = Color(0xFFF6F7F9);
-const primaryBlue = Color(0xFF2563EB);
-const inkColor = Color(0xFF111827);
-const mutedText = Color(0xFF667085);
-const lineColor = Color(0xFFE5E7EB);
+const sidebarColor = Color(0xFFFFFFFF);
+const pageBackground = Color(0xFFF5F7FB);
+const primaryBlue = Color(0xFF315EFB);
+const inkColor = Color(0xFF0B183A);
+const mutedText = Color(0xFF667494);
+const lineColor = Color(0xFFE4E9F2);
+const softBlue = Color(0xFFEEF2FF);
 
 ThemeData buildAdminTheme() {
   return ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(seedColor: primaryBlue),
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: primaryBlue,
+      brightness: Brightness.light,
+    ),
     scaffoldBackgroundColor: pageBackground,
-    visualDensity: VisualDensity.standard,
+    visualDensity: VisualDensity.compact,
+    dividerTheme: const DividerThemeData(color: lineColor, thickness: 1),
+    textTheme: ThemeData.light().textTheme.apply(
+      bodyColor: inkColor,
+      displayColor: inkColor,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: const Color(0xFFF3F4F6),
+      fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide.none,
+        borderSide: const BorderSide(color: lineColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide.none,
+        borderSide: const BorderSide(color: lineColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
@@ -41,14 +50,14 @@ ThemeData buildAdminTheme() {
       color: Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         side: const BorderSide(color: lineColor),
       ),
     ),
     dataTableTheme: const DataTableThemeData(
-      headingRowColor: WidgetStatePropertyAll(Colors.white),
-      dataRowMinHeight: 56,
-      dataRowMaxHeight: 64,
+      headingRowColor: WidgetStatePropertyAll(Color(0xFFF7F9FC)),
+      dataRowMinHeight: 48,
+      dataRowMaxHeight: 58,
       dividerThickness: 0.6,
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -61,7 +70,7 @@ ThemeData buildAdminTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: Colors.black,
+        backgroundColor: primaryBlue,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         textStyle: const TextStyle(fontWeight: FontWeight.w800),
@@ -147,6 +156,182 @@ class StatusTag extends StatelessWidget {
           color: resolved,
           fontSize: 12,
           fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class AdminPageHeader extends StatelessWidget {
+  const AdminPageHeader({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.actions = const <Widget>[],
+  });
+
+  final String title;
+  final String subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final heading = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                color: inkColor,
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.4,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                color: mutedText,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        );
+        if (constraints.maxWidth < 760 || actions.isEmpty) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading,
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Wrap(spacing: 10, runSpacing: 10, children: actions),
+              ],
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: heading),
+            Wrap(spacing: 10, runSpacing: 10, children: actions),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class SummaryMetricCard extends StatelessWidget {
+  const SummaryMetricCard({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.delta,
+    this.deltaLabel,
+    this.accent = primaryBlue,
+    this.width = 220,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final double? delta;
+  final String? deltaLabel;
+  final Color accent;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final positive = (delta ?? 0) >= 0;
+    return SizedBox(
+      width: width,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(icon, color: accent, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            color: mutedText,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: inkColor,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (delta != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      positive ? Icons.arrow_upward : Icons.arrow_downward,
+                      size: 14,
+                      color: positive
+                          ? const Color(0xFF079455)
+                          : const Color(0xFFD92D20),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${(delta!.abs() * 100).toStringAsFixed(1)}%',
+                      style: TextStyle(
+                        color: positive
+                            ? const Color(0xFF079455)
+                            : const Color(0xFFD92D20),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        deltaLabel ?? '',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: mutedText, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -522,7 +707,7 @@ class PrimaryActionButton extends StatelessWidget {
       height: 48,
       child: FilledButton.icon(
         style: FilledButton.styleFrom(
-          backgroundColor: danger ? const Color(0xFFE11D48) : Colors.black,
+          backgroundColor: danger ? const Color(0xFFE11D48) : primaryBlue,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 18),
         ),

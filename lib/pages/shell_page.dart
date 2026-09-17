@@ -5,18 +5,18 @@ import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../data/admin_repository.dart';
 import '../models/admin_models.dart';
-import 'app/catsinger/song_config_page.dart';
-import 'app/narrate/hot_cases_page.dart';
-import 'app/narrate/works_page.dart';
+import 'app/offer_hunter/offer_hunter_page.dart';
 import 'app/solfeggio/catalog_page.dart';
-import 'common/dashboard_page.dart';
 import 'common/ai_billing_page.dart';
+import 'common/dashboard_page.dart';
 import 'common/feedback_page.dart';
 import 'common/invite_page.dart';
 import 'common/members_page.dart';
 import 'common/orders_page.dart';
 import 'common/points_page.dart';
+import 'common/products_page.dart';
 import 'common/redeem_codes_page.dart';
+import 'common/resources_page.dart';
 import 'common/sms_debug_page.dart';
 import 'common/system_page.dart';
 import 'common/task_center_page.dart';
@@ -28,7 +28,6 @@ class ShellPage extends StatefulWidget {
     super.key,
     required this.api,
     required this.admin,
-    required this.demoMode,
     this.environmentOverride,
     required this.onLogout,
     required this.onChangePassword,
@@ -36,7 +35,6 @@ class ShellPage extends StatefulWidget {
 
   final ApiClient api;
   final AdminInfo admin;
-  final bool demoMode;
   final EnvironmentType? environmentOverride;
   final Future<void> Function() onLogout;
   final VoidCallback onChangePassword;
@@ -46,9 +44,13 @@ class ShellPage extends StatefulWidget {
 }
 
 class _ShellPageState extends State<ShellPage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late final AdminRepository repository;
   AdminSection selected = AdminSection.dashboard;
   bool _repositoryRebuildScheduled = false;
+  AdminDashboardOverview? _dashboardSnapshot;
+  bool _refreshing = false;
+  int _pageRevision = 0;
 
   @override
   void initState() {
@@ -56,92 +58,110 @@ class _ShellPageState extends State<ShellPage> {
     repository = AdminRepository(
       api: widget.api,
       operator: widget.admin.username,
-      demoMode: widget.demoMode,
-    );
-    if (widget.demoMode) {
-      repository.ensureSeeded();
-      repository.loadAppOptions().catchError((_) => <AdminAppOption>[]);
-    } else {
-      repository.loadAppOptions().catchError((_) => <AdminAppOption>[]);
-      repository.ensureReferenceData();
-      repository.loadUsers();
-      repository.loadMemberPackages();
-    }
+    )..loadAppOptions();
     repository.addListener(_scheduleRepositoryRebuild);
+    _refreshShellData();
   }
 
   @override
   void dispose() {
     repository.removeListener(_scheduleRepositoryRebuild);
+    repository.dispose();
     super.dispose();
   }
 
   void _scheduleRepositoryRebuild() {
-    if (_repositoryRebuildScheduled) {
-      return;
-    }
+    if (_repositoryRebuildScheduled) return;
     _repositoryRebuildScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _repositoryRebuildScheduled = false;
-      if (mounted) {
-        setState(() {});
-      }
+      if (mounted) setState(() {});
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final environment =
-        widget.environmentOverride ??
-        environmentFromBaseUrl(widget.api.baseUrl);
-    final visibleItems = _visibleNavItemsForAppCode(repository.selectedAppCode);
-    final effectiveSelected =
+    final effective =
         isAdminSectionVisibleForAppCode(selected, repository.selectedAppCode)
         ? selected
         : AdminSection.dashboard;
-    return Scaffold(
-      body: Row(
-        children: [
-          _Sidebar(
-            items: visibleItems,
-            selected: effectiveSelected,
-            onChanged: (value) => setState(() => selected = value),
-          ),
-          Expanded(
-            child: Column(
-              children: [
-                _TopBar(
-                  section: effectiveSelected,
-                  admin: widget.admin,
-                  demoMode: widget.demoMode,
-                  environment: environment,
-                  apps: repository.appOptions,
-                  selectedAppCode: repository.selectedAppCode,
-                  appLoading: repository.appOptionsLoading,
-                  appError: repository.appOptionsError,
-                  onAppChanged: _switchApp,
-                  onLogout: widget.onLogout,
-                  onChangePassword: widget.onChangePassword,
-                ),
-                Expanded(child: _pageFor(effectiveSelected)),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fullSidebar = constraints.maxWidth >= 1280;
+        final compactSidebar =
+            constraints.maxWidth >= 980 && constraints.maxWidth < 1280;
+        final content = Column(
+          children: [
+            _TopBar(
+              title: adminSectionTitle(effective),
+              admin: widget.admin,
+              environment:
+                  widget.environmentOverride ??
+                  environmentFromBaseUrl(widget.api.baseUrl),
+              apps: repository.appOptions,
+              selectedAppCode: repository.selectedAppCode,
+              loading: repository.appOptionsLoading,
+              error: repository.appOptionsError,
+              refreshing: _refreshing,
+              alerts: _dashboardSnapshot?.alerts ?? const [],
+              showMenuButton: !fullSidebar && !compactSidebar,
+              onOpenMenu: () => _scaffoldKey.currentState?.openDrawer(),
+              onAppChanged: _switchApp,
+              onRefresh: () => _refreshShellData(refreshPage: true),
+              onCommand: () => _showCommandPalette(effective),
+              onLogout: widget.onLogout,
+              onChangePassword: widget.onChangePassword,
             ),
+            Expanded(child: _pageFor(effective)),
+          ],
+        );
+        return Scaffold(
+          key: _scaffoldKey,
+          drawer: fullSidebar || compactSidebar
+              ? null
+              : Drawer(
+                  width: 246,
+                  child: SafeArea(
+                    child: _Sidebar(
+                      appCode: repository.selectedAppCode,
+                      selected: effective,
+                      expanded: true,
+                      onChanged: (value) {
+                        Navigator.of(context).pop();
+                        setState(() => selected = value);
+                      },
+                    ),
+                  ),
+                ),
+          body: Row(
+            children: [
+              if (fullSidebar || compactSidebar)
+                _Sidebar(
+                  appCode: repository.selectedAppCode,
+                  selected: effective,
+                  expanded: fullSidebar,
+                  onChanged: (value) => setState(() => selected = value),
+                ),
+              Expanded(child: content),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _pageFor(AdminSection section) {
-    final effectiveSection =
-        isAdminSectionVisibleForAppCode(section, repository.selectedAppCode)
-        ? section
-        : AdminSection.dashboard;
-    final child = switch (effectiveSection) {
-      AdminSection.dashboard => DashboardPage(repository: repository),
+    final child = switch (section) {
+      AdminSection.dashboard => DashboardPage(
+        repository: repository,
+        onNavigate: (value) => setState(() => selected = value),
+      ),
       AdminSection.users => UsersPage(repository: repository),
       AdminSection.members => MembersPage(repository: repository),
       AdminSection.points => PointsPage(repository: repository),
+      AdminSection.products => ProductsPage(repository: repository),
+      AdminSection.resources => ResourcesPage(repository: repository),
+      AdminSection.offerHunter => OfferHunterPage(repository: repository),
       AdminSection.modelProviders => AiBillingPage(
         repository: repository,
         initialTab: 0,
@@ -158,16 +178,10 @@ class _ShellPageState extends State<ShellPage> {
       AdminSection.orders => OrdersPage(repository: repository),
       AdminSection.redeemCodes => RedeemCodesPage(repository: repository),
       AdminSection.invite => InvitePage(repository: repository),
-      AdminSection.works => WorksPage(
-        repository: repository,
-        onNavigate: (value) => setState(() => selected = value),
-      ),
-      AdminSection.songConfig => SongConfigPage(repository: repository),
-      AdminSection.hotCases => HotCasesPage(repository: repository),
       AdminSection.solfeggioCatalog => SolfeggioCatalogPage(
         repository: repository,
       ),
-      AdminSection.feedback => FeedbackPage(repository: repository), //用户反馈列表页面
+      AdminSection.feedback => FeedbackPage(repository: repository),
       AdminSection.smsDebug => SmsDebugPage(
         repository: repository,
         environment:
@@ -178,17 +192,19 @@ class _ShellPageState extends State<ShellPage> {
       AdminSection.system => SystemPage(repository: repository),
     };
     return KeyedSubtree(
-      key: ValueKey('${effectiveSection.name}-${repository.selectedAppCode}'),
+      key: ValueKey(
+        '${section.name}-${repository.selectedAppCode}-$_pageRevision',
+      ),
       child: child,
     );
   }
 
   void _switchApp(String? appCode) {
-    if (appCode == null || appCode.trim().isEmpty) {
-      return;
-    }
+    if (appCode == null || appCode.trim().isEmpty) return;
+    repository.switchAppCode(appCode);
     setState(() {
-      repository.switchAppCode(appCode);
+      _dashboardSnapshot = null;
+      _pageRevision += 1;
       if (!isAdminSectionVisibleForAppCode(
         selected,
         repository.selectedAppCode,
@@ -196,56 +212,205 @@ class _ShellPageState extends State<ShellPage> {
         selected = AdminSection.dashboard;
       }
     });
+    _refreshShellData();
+  }
+
+  Future<void> _refreshShellData({bool refreshPage = false}) async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      final result = await widget.api.dashboardOverview();
+      if (!mounted) return;
+      setState(() {
+        _dashboardSnapshot = result;
+        if (refreshPage) _pageRevision += 1;
+      });
+    } catch (_) {
+      // 页面自身仍会展示详细加载错误，顶栏刷新不覆盖它。
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  Future<void> _showCommandPalette(AdminSection current) async {
+    final controller = TextEditingController();
+    AdminSection? selectedSection;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final query = controller.text.trim().toLowerCase();
+          final items = [
+            for (final group in adminNavigationGroups)
+              for (final item in group.items)
+                if (isAdminSectionVisibleForAppCode(
+                      item.section,
+                      repository.selectedAppCode,
+                    ) &&
+                    (query.isEmpty ||
+                        item.label.toLowerCase().contains(query) ||
+                        group.label.toLowerCase().contains(query)))
+                  item,
+          ];
+          return AlertDialog(
+            titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+            contentPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            title: TextField(
+              controller: controller,
+              autofocus: true,
+              onChanged: (_) => setDialogState(() {}),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: '搜索页面或操作…',
+              ),
+            ),
+            content: SizedBox(
+              width: 520,
+              height: 360,
+              child: ListView(
+                children: [
+                  for (final item in items)
+                    ListTile(
+                      selected: item.section == current,
+                      leading: Icon(item.icon),
+                      title: Text(item.label),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                      onTap: () {
+                        selectedSection = item.section;
+                        Navigator.of(dialogContext).pop();
+                      },
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    if (selectedSection != null && mounted) {
+      setState(() => selected = selectedSection!);
+    }
   }
 }
 
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
-    required this.items,
+    required this.appCode,
     required this.selected,
+    required this.expanded,
     required this.onChanged,
   });
 
-  final List<_NavItem> items;
+  final String appCode;
   final AdminSection selected;
+  final bool expanded;
   final ValueChanged<AdminSection> onChanged;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 260,
-      color: sidebarColor,
+      width: expanded ? 236 : 76,
+      decoration: const BoxDecoration(
+        color: sidebarColor,
+        border: Border(right: BorderSide(color: lineColor)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            height: 88,
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
-              ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              expanded ? 20 : 15,
+              18,
+              expanded ? 16 : 15,
+              14,
             ),
-            child: const Text(
-              'Lumen Labs Admin',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-              ),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: primaryBlue,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: const Icon(
+                    Icons.graphic_eq_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                if (expanded) ...[
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Lumen Labs Admin',
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: inkColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
+          const Divider(height: 1),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 22),
+              padding: EdgeInsets.fromLTRB(
+                expanded ? 8 : 10,
+                10,
+                expanded ? 8 : 10,
+                20,
+              ),
               children: [
-                for (final item in items)
-                  _NavTile(
-                    item: item,
-                    selected: selected == item.section,
-                    onTap: () => onChanged(item.section),
-                  ),
+                if (expanded) ...[
+                  for (final group in adminNavigationGroups)
+                    if (group.items.any(
+                      (item) => isAdminSectionVisibleForAppCode(
+                        item.section,
+                        appCode,
+                      ),
+                    ))
+                      _NavGroup(
+                        group: group,
+                        appCode: appCode,
+                        selected: selected,
+                        onChanged: onChanged,
+                      ),
+                ] else ...[
+                  for (final group in adminNavigationGroups)
+                    for (final item in group.items)
+                      if (isAdminSectionVisibleForAppCode(
+                        item.section,
+                        appCode,
+                      ))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Tooltip(
+                            message: item.label,
+                            child: Material(
+                              color: selected == item.section
+                                  ? softBlue
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              child: IconButton(
+                                tooltip: item.label,
+                                onPressed: () => onChanged(item.section),
+                                icon: Icon(
+                                  item.icon,
+                                  color: selected == item.section
+                                      ? primaryBlue
+                                      : mutedText,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                ],
               ],
             ),
           ),
@@ -255,54 +420,68 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-class _NavTile extends StatelessWidget {
-  const _NavTile({
-    required this.item,
+class _NavGroup extends StatelessWidget {
+  const _NavGroup({
+    required this.group,
+    required this.appCode,
     required this.selected,
-    required this.onTap,
+    required this.onChanged,
   });
 
-  final _NavItem item;
-  final bool selected;
-  final VoidCallback onTap;
+  final AdminNavGroup group;
+  final String appCode;
+  final AdminSection selected;
+  final ValueChanged<AdminSection> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            color: selected ? primaryBlue : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                item.icon,
-                color: selected
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: 0.74),
-                size: 26,
-              ),
-              const SizedBox(width: 16),
-              Text(
-                item.label,
-                style: TextStyle(
-                  color: selected
-                      ? Colors.white
-                      : Colors.white.withValues(alpha: 0.74),
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
+    final items = group.items
+        .where((item) => isAdminSectionVisibleForAppCode(item.section, appCode))
+        .toList();
+    return Theme(
+      data: Theme.of(
+        context,
+      ).copyWith(dividerColor: Colors.transparent, splashColor: softBlue),
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+        iconColor: mutedText,
+        collapsedIconColor: mutedText,
+        title: Text(
+          group.label,
+          style: const TextStyle(
+            color: inkColor,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
           ),
         ),
+        children: [
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Material(
+                color: selected == item.section ? softBlue : Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+                child: ListTile(
+                  dense: true,
+                  leading: Icon(
+                    item.icon,
+                    color: selected == item.section ? primaryBlue : mutedText,
+                    size: 19,
+                  ),
+                  title: Text(
+                    item.label,
+                    style: TextStyle(
+                      color: selected == item.section ? primaryBlue : inkColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onTap: () => onChanged(item.section),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -310,286 +489,311 @@ class _NavTile extends StatelessWidget {
 
 class _TopBar extends StatelessWidget {
   const _TopBar({
-    required this.section,
+    required this.title,
     required this.admin,
-    required this.demoMode,
     required this.environment,
     required this.apps,
     required this.selectedAppCode,
-    required this.appLoading,
-    required this.appError,
+    required this.loading,
+    required this.error,
+    required this.refreshing,
+    required this.alerts,
+    required this.showMenuButton,
+    required this.onOpenMenu,
     required this.onAppChanged,
+    required this.onRefresh,
+    required this.onCommand,
     required this.onLogout,
     required this.onChangePassword,
   });
 
-  final AdminSection section;
+  final String title;
   final AdminInfo admin;
-  final bool demoMode;
   final EnvironmentType environment;
   final List<AdminAppOption> apps;
   final String selectedAppCode;
-  final bool appLoading;
-  final String? appError;
+  final bool loading;
+  final String? error;
+  final bool refreshing;
+  final List<AdminDashboardAlert> alerts;
+  final bool showMenuButton;
+  final VoidCallback onOpenMenu;
   final ValueChanged<String?> onAppChanged;
+  final VoidCallback onRefresh;
+  final VoidCallback onCommand;
   final Future<void> Function() onLogout;
   final VoidCallback onChangePassword;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 88,
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Row(
-        children: [
-          Text(
-            _titleFor(section),
-            style: const TextStyle(
-              color: inkColor,
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(width: 14),
-          _EnvironmentBadge(environment: environment),
-          if (demoMode) ...[
-            const SizedBox(width: 10),
-            const StatusTag('DEMO', color: Color(0xFF7C3AED)),
-          ],
-          const Spacer(),
-          if (appError != null) ...[
-            StatusTag('App 列表失败', color: const Color(0xFFE11D48)),
-            const SizedBox(width: 12),
-          ] else if (appLoading) ...[
-            const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            const SizedBox(width: 12),
-          ],
-          if (apps.isNotEmpty) ...[
-            SizedBox(
-              width: 190,
-              height: 46,
-              child: DropdownButtonFormField<String>(
-                key: ValueKey(selectedAppCode),
-                initialValue:
-                    apps.any((item) => item.appCode == selectedAppCode)
-                    ? selectedAppCode
-                    : apps.first.appCode,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.apps_outlined, size: 20),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+      height: 62,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: lineColor)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final roomy = constraints.maxWidth >= 1080;
+          final medium = constraints.maxWidth >= 760;
+          return Row(
+            children: [
+              if (showMenuButton) ...[
+                IconButton(
+                  tooltip: '打开导航',
+                  onPressed: onOpenMenu,
+                  icon: const Icon(Icons.menu),
+                ),
+                const SizedBox(width: 4),
+              ],
+              if (roomy)
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: inkColor,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-                items: [
-                  for (final item in apps)
-                    DropdownMenuItem<String>(
-                      value: item.appCode,
-                      child: Text(item.label, overflow: TextOverflow.ellipsis),
+              if (roomy) const SizedBox(width: 18),
+              if (loading)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (apps.isNotEmpty)
+                SizedBox(
+                  width: medium ? 168 : 130,
+                  height: 40,
+                  child: DropdownButtonFormField<String>(
+                    initialValue:
+                        apps.any((item) => item.appCode == selectedAppCode)
+                        ? selectedAppCode
+                        : null,
+                    decoration: const InputDecoration(
+                      prefixText: '当前：',
+                      contentPadding: EdgeInsets.symmetric(horizontal: 10),
                     ),
-                ],
-                onChanged: onAppChanged,
+                    isExpanded: true,
+                    items: [
+                      for (final app in apps)
+                        DropdownMenuItem(
+                          value: app.appCode,
+                          child: Text(
+                            app.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                    ],
+                    onChanged: onAppChanged,
+                  ),
+                ),
+              if (error != null)
+                Tooltip(
+                  message: error!,
+                  child: const Padding(
+                    padding: EdgeInsets.only(left: 8),
+                    child: Icon(Icons.error_outline, color: Colors.red),
+                  ),
+                ),
+              const Spacer(),
+              if (medium) StatusTag(environmentLabel(environment)),
+              if (medium) const SizedBox(width: 10),
+              if (roomy)
+                SizedBox(
+                  width: 250,
+                  height: 38,
+                  child: OutlinedButton.icon(
+                    onPressed: onCommand,
+                    icon: const Icon(Icons.search, size: 18),
+                    label: const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '搜索页面 / 操作…   ⌘ K',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: mutedText),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                IconButton(
+                  tooltip: '搜索页面与操作',
+                  onPressed: onCommand,
+                  icon: const Icon(Icons.search),
+                ),
+              IconButton(
+                tooltip: '刷新当前 App 数据',
+                onPressed: refreshing ? null : onRefresh,
+                icon: refreshing
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
               ),
-            ),
-            const SizedBox(width: 14),
-          ],
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: const Color(0xFFE0ECFF),
-            child: Text(
-              admin.username.isEmpty ? 'A' : admin.username.substring(0, 1),
-              style: const TextStyle(
-                color: primaryBlue,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                admin.username,
-                style: const TextStyle(
-                  color: inkColor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
+              PopupMenuButton<int>(
+                tooltip: '异常提醒',
+                itemBuilder: (_) => alerts.isEmpty
+                    ? const [
+                        PopupMenuItem<int>(
+                          enabled: false,
+                          child: Text('当前没有异常提醒'),
+                        ),
+                      ]
+                    : [
+                        for (var index = 0; index < alerts.length; index++)
+                          PopupMenuItem<int>(
+                            value: index,
+                            child: SizedBox(
+                              width: 300,
+                              child: Text(
+                                alerts[index].message,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                      ],
+                icon: Badge(
+                  isLabelVisible: alerts.isNotEmpty,
+                  label: Text('${alerts.length}'),
+                  child: const Icon(Icons.notifications_none),
                 ),
               ),
-              Text(
-                admin.role,
-                style: const TextStyle(
-                  color: mutedText,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(width: 4),
+              PopupMenuButton<String>(
+                onSelected: (value) {
+                  if (value == 'password') onChangePassword();
+                  if (value == 'logout') onLogout();
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'password', child: Text('修改密码')),
+                  PopupMenuItem(value: 'logout', child: Text('退出登录')),
+                ],
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      radius: 17,
+                      backgroundColor: primaryBlue,
+                      child: Icon(
+                        Icons.person_outline,
+                        size: 19,
+                        color: Colors.white,
+                      ),
+                    ),
+                    if (medium) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        admin.username,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const Icon(Icons.arrow_drop_down),
+                    ],
+                  ],
                 ),
               ),
             ],
-          ),
-          const SizedBox(width: 10),
-          IconButton(
-            tooltip: '修改密码',
-            onPressed: onChangePassword,
-            icon: const Icon(Icons.password),
-          ),
-          IconButton(
-            tooltip: '退出登录',
-            onPressed: onLogout,
-            icon: const Icon(Icons.logout),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 }
 
-class _EnvironmentBadge extends StatelessWidget {
-  const _EnvironmentBadge({required this.environment});
-
-  final EnvironmentType environment;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = switch (environment) {
-      EnvironmentType.dev => const Color(0xFF3B82F6),
-      EnvironmentType.test => const Color(0xFFF97316),
-      EnvironmentType.prod => const Color(0xFFEF4444),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        environmentLabel(environment),
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w900,
-        ),
-      ),
-    );
-  }
-}
-
-String _titleFor(AdminSection section) {
-  return switch (section) {
-    AdminSection.dashboard => '管理后台',
-    AdminSection.users => '用户管理',
-    AdminSection.members => '会员管理',
-    AdminSection.points => '积分管理',
-    AdminSection.modelProviders => '模型商家',
-    AdminSection.aiModels => 'AI 模型配置',
-    AdminSection.pointBilling => '积分计费',
-    AdminSection.taskCenter => '任务中心',
-    AdminSection.orders => '订单管理',
-    AdminSection.redeemCodes => '兑换码管理',
-    AdminSection.invite => '邀请收益管理',
-    AdminSection.works => '作品管理',
-    AdminSection.songConfig => '歌曲配置',
-    AdminSection.hotCases => '热门案例管理',
-    AdminSection.solfeggioCatalog => '钢琴视奏曲库',
-    AdminSection.feedback => '用户反馈管理', // 用户反馈管理
-    AdminSection.smsDebug => '验证码调试',
-    AdminSection.versionUpdate => '版本更新',
-    AdminSection.system => '系统管理',
-  };
-}
-
-const _navItems = [
-  _NavItem(AdminSection.dashboard, '首页仪表盘', Icons.dashboard_outlined),
-  _NavItem(AdminSection.users, '用户管理', Icons.group_outlined),
-  _NavItem(AdminSection.members, '会员管理', Icons.workspace_premium_outlined),
-  _NavItem(AdminSection.points, '积分管理', Icons.control_point_duplicate),
-  _NavItem(AdminSection.modelProviders, '模型商家', Icons.storefront_outlined),
-  _NavItem(AdminSection.aiModels, 'AI 模型配置', Icons.memory_outlined),
-  _NavItem(AdminSection.pointBilling, '积分计费', Icons.toll_outlined),
-  _NavItem(AdminSection.taskCenter, '任务中心', Icons.task_alt_outlined),
-  _NavItem(AdminSection.orders, '订单管理', Icons.shopping_cart_outlined),
-  _NavItem(
-    AdminSection.redeemCodes,
-    '兑换码管理',
-    Icons.confirmation_number_outlined,
-  ),
-  _NavItem(AdminSection.invite, '邀请收益管理', Icons.handshake_outlined),
-  _NavItem(AdminSection.works, '作品管理', Icons.palette_outlined),
-  _NavItem(AdminSection.songConfig, '歌曲配置', Icons.library_music_outlined),
-  _NavItem(AdminSection.hotCases, '热门案例管理', Icons.local_fire_department),
-  _NavItem(AdminSection.solfeggioCatalog, '钢琴视奏曲库', Icons.piano_outlined),
-  _NavItem(AdminSection.feedback, '用户反馈管理', Icons.feedback_outlined), // 用户反馈管理
-  _NavItem(AdminSection.smsDebug, '验证码调试', Icons.chat_bubble_outline),
-  _NavItem(AdminSection.versionUpdate, '版本更新', Icons.system_update_alt),
-  _NavItem(AdminSection.system, '系统管理', Icons.settings_outlined),
-];
-
-const Set<AdminSection> commonAdminSections = {
-  AdminSection.dashboard,
-  AdminSection.users,
-  AdminSection.members,
-  AdminSection.points,
-  AdminSection.modelProviders,
-  AdminSection.aiModels,
-  AdminSection.pointBilling,
-  AdminSection.taskCenter,
-  AdminSection.orders,
-  AdminSection.redeemCodes,
-  AdminSection.invite,
-  AdminSection.feedback,
-  AdminSection.smsDebug,
-  AdminSection.versionUpdate,
-  AdminSection.system,
-};
-
-const Map<String, Set<AdminSection>> appSpecificAdminSections = {
-  'solfeggio': {AdminSection.solfeggioCatalog},
-  'narrate': {AdminSection.works, AdminSection.hotCases},
-  'catsinger': {AdminSection.works, AdminSection.songConfig},
-  'catcomic': {},
-};
-
-const Map<String, Set<AdminSection>> appHiddenAdminSections = {
-  'solfeggio': {
-    AdminSection.modelProviders,
-    AdminSection.aiModels,
-    AdminSection.pointBilling,
-  },
-};
-
-bool isAdminSectionVisibleForAppCode(AdminSection section, String appCode) {
-  final normalized = appCode.trim().toLowerCase();
-  if (appHiddenAdminSections[normalized]?.contains(section) == true) {
-    return false;
-  }
-  if (commonAdminSections.contains(section)) {
-    return true;
-  }
-  return appSpecificAdminSections[normalized]?.contains(section) ?? false;
-}
-
-List<AdminSection> visibleAdminSectionsForAppCode(String appCode) {
-  return [
-    for (final item in _navItems)
-      if (isAdminSectionVisibleForAppCode(item.section, appCode)) item.section,
-  ];
-}
-
-List<_NavItem> _visibleNavItemsForAppCode(String appCode) {
-  return [
-    for (final item in _navItems)
-      if (isAdminSectionVisibleForAppCode(item.section, appCode)) item,
-  ];
-}
-
-class _NavItem {
-  const _NavItem(this.section, this.label, this.icon);
+class AdminNavItem {
+  const AdminNavItem(this.section, this.label, this.icon);
 
   final AdminSection section;
   final String label;
   final IconData icon;
 }
+
+class AdminNavGroup {
+  const AdminNavGroup(this.label, this.items);
+
+  final String label;
+  final List<AdminNavItem> items;
+}
+
+const adminNavigationGroups = <AdminNavGroup>[
+  AdminNavGroup('工作台', [
+    AdminNavItem(AdminSection.dashboard, '工作台', Icons.home_outlined),
+  ]),
+  AdminNavGroup('用户运营', [
+    AdminNavItem(AdminSection.users, '用户与审核账号', Icons.group_outlined),
+    AdminNavItem(AdminSection.members, '会员管理', Icons.workspace_premium),
+    AdminNavItem(AdminSection.points, '积分管理', Icons.toll_outlined),
+    AdminNavItem(AdminSection.feedback, '用户反馈', Icons.feedback_outlined),
+  ]),
+  AdminNavGroup('商业化与增长', [
+    AdminNavItem(AdminSection.products, '商品管理', Icons.sell_outlined),
+    AdminNavItem(AdminSection.orders, '支付订单', Icons.receipt_long),
+    AdminNavItem(AdminSection.redeemCodes, '兑换码', Icons.confirmation_number),
+    AdminNavItem(AdminSection.invite, '邀请码与代理', Icons.handshake_outlined),
+  ]),
+  AdminNavGroup('AI 与计费', [
+    AdminNavItem(AdminSection.modelProviders, '模型供应商', Icons.storefront),
+    AdminNavItem(AdminSection.aiModels, '模型配置', Icons.memory),
+    AdminNavItem(AdminSection.pointBilling, '积分计费', Icons.price_change),
+  ]),
+  AdminNavGroup('内容与资源', [
+    AdminNavItem(AdminSection.resources, '资源总库', Icons.folder_outlined),
+    AdminNavItem(
+      AdminSection.offerHunter,
+      'Offer Hunter',
+      Icons.school_outlined,
+    ),
+    AdminNavItem(AdminSection.solfeggioCatalog, '钢琴视奏曲库', Icons.piano),
+  ]),
+  AdminNavGroup('运营配置', [
+    AdminNavItem(AdminSection.taskCenter, '任务中心', Icons.task_alt),
+    AdminNavItem(AdminSection.smsDebug, '验证码调试', Icons.sms_outlined),
+    AdminNavItem(AdminSection.versionUpdate, '版本策略', Icons.system_update),
+  ]),
+  AdminNavGroup('系统治理', [
+    AdminNavItem(AdminSection.system, '配置、权限与审计', Icons.settings),
+  ]),
+];
+
+bool isAdminSectionVisibleForAppCode(AdminSection section, String appCode) {
+  if (section == AdminSection.offerHunter) {
+    return appCode == 'android_interview';
+  }
+  if (section == AdminSection.solfeggioCatalog) {
+    return appCode == 'solfeggio';
+  }
+  return true;
+}
+
+List<AdminSection> visibleAdminSectionsForAppCode(String appCode) => [
+  for (final group in adminNavigationGroups)
+    for (final item in group.items)
+      if (isAdminSectionVisibleForAppCode(item.section, appCode)) item.section,
+];
+
+String adminSectionTitle(AdminSection section) => switch (section) {
+  AdminSection.dashboard => '工作台',
+  AdminSection.users => '用户与审核账号',
+  AdminSection.members => '会员管理',
+  AdminSection.points => '积分管理',
+  AdminSection.products => '商品管理',
+  AdminSection.resources => '资源管理',
+  AdminSection.offerHunter => 'Offer Hunter 内容管理',
+  AdminSection.modelProviders => '模型供应商',
+  AdminSection.aiModels => 'AI 模型配置',
+  AdminSection.pointBilling => '积分计费',
+  AdminSection.taskCenter => '任务中心',
+  AdminSection.orders => '订单管理',
+  AdminSection.redeemCodes => '兑换码管理',
+  AdminSection.invite => '邀请收益管理',
+  AdminSection.solfeggioCatalog => '钢琴视奏曲库',
+  AdminSection.feedback => '用户反馈',
+  AdminSection.smsDebug => '验证码调试',
+  AdminSection.versionUpdate => '版本策略',
+  AdminSection.system => '运营与系统',
+};

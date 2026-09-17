@@ -14,11 +14,21 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient({required this.baseUrl, this.token, this.appCode = 'solfeggio'});
+  ApiClient({
+    required this.baseUrl,
+    this.token,
+    this.appCode = 'android_interview',
+    HttpClientAdapter? httpClientAdapter,
+  }) {
+    if (httpClientAdapter != null) {
+      _dio.httpClientAdapter = httpClientAdapter;
+    }
+  }
 
   String baseUrl;
   String? token;
   String appCode;
+  void Function()? onUnauthorized;
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -64,6 +74,27 @@ class ApiClient {
     await _request('POST', '/api/admin/auth/logout');
   }
 
+  /// 查询当前 App 的真实首页统计、趋势和异常提醒。
+  Future<AdminDashboardOverview> dashboardOverview({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/dashboard/overview',
+      query: {
+        if (from != null) 'from': _dateOnly(from),
+        if (to != null) 'to': _dateOnly(to),
+      },
+    );
+    return AdminDashboardOverview.fromJson(asMap(data));
+  }
+
+  Future<AdminUserSummary> userSummary() async {
+    final data = await _request('GET', '/api/admin/users/summary');
+    return AdminUserSummary.fromJson(asMap(data));
+  }
+
   Future<PageResult<BackendUserListItem>> users({
     required int page,
     required int pageSize,
@@ -91,6 +122,64 @@ class ApiClient {
   Future<BackendUserDetail> userDetail(String userId) async {
     final data = await _request('GET', '/api/admin/users/$userId');
     return BackendUserDetail.fromJson(asMap(data));
+  }
+
+  /// 冻结或恢复真实用户账号。
+  Future<void> changeUserStatus({
+    required String userId,
+    required String status,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    await _request(
+      'PATCH',
+      '/api/admin/users/$userId/status',
+      data: {'status': status, 'reason': reason},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+  }
+
+  /// 将真实用户置为终态业务软删除。
+  Future<void> deleteUser({
+    required String userId,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    await _request(
+      'DELETE',
+      '/api/admin/users/$userId',
+      data: {'reason': reason},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+  }
+
+  Future<AdminReviewAccount> reviewAccount() async {
+    final data = await _request('GET', '/api/admin/review-account');
+    return AdminReviewAccount.fromJson(asMap(data));
+  }
+
+  Future<AdminReviewAccount> changeReviewFrozen({
+    required bool frozen,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'PATCH',
+      '/api/admin/review-account/frozen',
+      data: {'frozen': frozen, 'reason': reason},
+    );
+    return AdminReviewAccount.fromJson(asMap(data));
+  }
+
+  Future<AdminReviewAccount> changeReviewSandbox({
+    required bool enabled,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'PATCH',
+      '/api/admin/review-account/sandbox-mode',
+      data: {'enabled': enabled, 'reason': reason},
+    );
+    return AdminReviewAccount.fromJson(asMap(data));
   }
 
   Future<PageResult<BackendTestUserItem>> testUsers({
@@ -154,11 +243,51 @@ class ApiClient {
     ).map((item) => BackendMembershipPlan.fromJson(asMap(item))).toList();
   }
 
+  Future<PageResult<AdminMembershipRecord>> memberships({
+    int page = 1,
+    int pageSize = 20,
+    String? keyword,
+    String? status,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/memberships',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
+        if (status != null && status.isNotEmpty) 'status': status,
+      },
+    );
+    return PageResult.fromJson(asMap(data), AdminMembershipRecord.fromJson);
+  }
+
+  Future<AdminMembershipRecord> adjustMembership({
+    required String userId,
+    required String action,
+    required String reason,
+    required String idempotencyKey,
+    DateTime? endAt,
+  }) async {
+    final data = await _request(
+      'PATCH',
+      '/api/admin/memberships/$userId',
+      data: {
+        'action': action,
+        'reason': reason,
+        if (endAt != null) 'endAt': endAt.toIso8601String(),
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return AdminMembershipRecord.fromJson(asMap(data));
+  }
+
   Future<BackendPoints> adjustPoints({
     required String userId,
     required String mode,
     int? amount,
     required String reason,
+    String? idempotencyKey,
   }) async {
     final payload = <String, Object?>{'mode': mode, 'reason': reason};
     if (amount != null) {
@@ -168,8 +297,177 @@ class ApiClient {
       'POST',
       '/api/admin/points/accounts/$userId/adjust',
       data: payload,
+      headers: {
+        if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+          'Idempotency-Key': idempotencyKey,
+      },
     );
     return BackendPoints.fromJson(asMap(data));
+  }
+
+  Future<PageResult<AdminPointAccountRecord>> pointAccounts({
+    int page = 1,
+    int pageSize = 20,
+    String? userId,
+    String? phone,
+    String? status,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/points/accounts',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (status != null && status.isNotEmpty) 'status': status,
+      },
+    );
+    return PageResult.fromJson(asMap(data), AdminPointAccountRecord.fromJson);
+  }
+
+  Future<AdminPointAccountRecord> changePointAccountStatus({
+    required String userId,
+    required String status,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    final data = await _request(
+      'PATCH',
+      '/api/admin/points/accounts/$userId/status',
+      data: {'status': status, 'reason': reason},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return AdminPointAccountRecord.fromJson(asMap(data));
+  }
+
+  Future<PageResult<AdminPaymentOrderRecord>> adminOrders({
+    int page = 1,
+    int pageSize = 20,
+    String? keyword,
+    String? userId,
+    String? status,
+    String? productType,
+    String? channel,
+    DateTime? createdFrom,
+    DateTime? createdTo,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/orders',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (productType != null && productType.isNotEmpty)
+          'productType': productType,
+        if (channel != null && channel.isNotEmpty) 'channel': channel,
+        if (createdFrom != null) 'createdFrom': createdFrom.toIso8601String(),
+        if (createdTo != null) 'createdTo': createdTo.toIso8601String(),
+      },
+    );
+    return PageResult.fromJson(asMap(data), AdminPaymentOrderRecord.fromJson);
+  }
+
+  Future<AdminPaymentOrderRecord> adminOrderDetail(String orderNo) async {
+    final data = await _request('GET', '/api/admin/orders/$orderNo');
+    return AdminPaymentOrderRecord.fromJson(asMap(data));
+  }
+
+  Future<PageResult<AdminProductRecord>> adminProducts({
+    int page = 1,
+    int pageSize = 20,
+    String? productType,
+    int? status,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/products',
+      query: {
+        'pageNo': page,
+        'pageSize': pageSize,
+        if (productType != null && productType.isNotEmpty)
+          'productType': productType,
+        'status': ?status,
+      },
+    );
+    return PageResult.fromJson(asMap(data), AdminProductRecord.fromJson);
+  }
+
+  Future<AdminProductRecord> saveAdminProduct(
+    AdminProductRecord product, {
+    required bool creating,
+  }) async {
+    final data = await _request(
+      creating ? 'POST' : 'PUT',
+      creating ? '/api/admin/products' : '/api/admin/products/${product.id}',
+      data: product.toPayload(),
+    );
+    return AdminProductRecord.fromJson(asMap(data));
+  }
+
+  Future<void> disableAdminProducts(List<String> ids) async {
+    await _request('DELETE', '/api/admin/products', data: ids);
+  }
+
+  Future<void> deleteAdminProduct(String id) async {
+    await _request('DELETE', '/api/admin/products/$id');
+  }
+
+  Future<PageResult<AdminResourceRecord>> adminResources({
+    int page = 1,
+    int pageSize = 20,
+    String? status,
+    String? resourceType,
+    String? storageMode,
+    String? sourceType,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/resources',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (resourceType != null && resourceType.isNotEmpty)
+          'resourceType': resourceType,
+        if (storageMode != null && storageMode.isNotEmpty)
+          'storageMode': storageMode,
+        if (sourceType != null && sourceType.isNotEmpty)
+          'sourceType': sourceType,
+      },
+    );
+    return PageResult.fromJson(asMap(data), AdminResourceRecord.fromJson);
+  }
+
+  Future<AdminResourceRecord> adminResourceDetail(String resourceId) async {
+    final data = await _request('GET', '/api/admin/resources/$resourceId');
+    return AdminResourceRecord.fromJson(asMap(data));
+  }
+
+  Future<AdminResourceRecord> retryResource(String resourceId) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/resources/$resourceId/retry-oss-upload',
+    );
+    return AdminResourceRecord.fromJson(asMap(data));
+  }
+
+  Future<AdminResourceRecord> deleteResourcePhysical({
+    required String resourceId,
+    required String password,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/resources/$resourceId/delete-physical',
+      data: {'password': password, 'reason': reason},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return AdminResourceRecord.fromJson(asMap(data));
   }
 
   Future<PageResult<BackendPointLedgerItem>> pointLedgers({
@@ -368,240 +666,173 @@ class ApiClient {
     return PointChargeOrderDetail.fromJson(asMap(data));
   }
 
-  Future<BackendWorkOverview> workOverview() async {
-    final data = await _request('GET', '/api/admin/works/overview');
-    return BackendWorkOverview.fromJson(asMap(data));
-  }
-
-  Future<PageResult<BackendWorkListItem>> works({
-    String? userId,
-    String? phone,
-    String? nickname,
-    String? workId,
-    String? title,
-    String? workType,
-    String? status,
-    String? createdFrom,
-    String? createdTo,
-    bool? memberWork,
-    int page = 1,
-    int pageSize = 100,
-  }) async {
-    final query = <String, Object?>{
-      'page': page,
-      'pageSize': pageSize,
-      if (userId != null && userId.isNotEmpty) 'userId': userId,
-      if (phone != null && phone.isNotEmpty) 'phone': phone,
-      if (nickname != null && nickname.isNotEmpty) 'nickname': nickname,
-      if (workId != null && workId.isNotEmpty) 'workId': workId,
-      if (title != null && title.isNotEmpty) 'title': title,
-      if (workType != null && workType.isNotEmpty) 'workType': workType,
-      if (status != null && status.isNotEmpty) 'status': status,
-      if (createdFrom != null && createdFrom.isNotEmpty)
-        'createdFrom': createdFrom,
-      if (createdTo != null && createdTo.isNotEmpty) 'createdTo': createdTo,
-    };
-    if (memberWork != null) {
-      query['memberWork'] = memberWork;
-    }
-    final data = await _request('GET', '/api/admin/works', query: query);
-    return PageResult.fromJson(asMap(data), BackendWorkListItem.fromJson);
-  }
-
-  Future<BackendWorkDetail> workDetail(String workId) async {
-    final data = await _request('GET', '/api/admin/works/$workId');
-    return BackendWorkDetail.fromJson(asMap(data));
-  }
-
-  Future<BackendWorkUserOverview> workUserOverview(String userId) async {
-    final data = await _request(
-      'GET',
-      '/api/admin/works/users/$userId/overview',
-    );
-    return BackendWorkUserOverview.fromJson(asMap(data));
-  }
-
-  Future<BackendWorkListItem> workAction({
-    required String workId,
-    required String action,
-    required String reason,
-  }) async {
-    final data = await _request(
-      'POST',
-      '/api/admin/works/$workId/$action',
-      data: {'reason': reason},
-    );
-    return BackendWorkListItem.fromJson(asMap(data));
-  }
-
-  Future<HotCaseOverview> hotCaseOverview() async {
-    final data = await _request('GET', '/api/admin/home-cases/overview');
-    return HotCaseOverview.fromJson(asMap(data));
-  }
-
-  Future<List<HotCaseCategory>> hotCaseCategories() async {
-    final data = await _request('GET', '/api/admin/home-case-categories');
-    return asList(
-      data,
-    ).map((item) => HotCaseCategory.fromJson(asMap(item))).toList();
-  }
-
-  Future<HotCaseCategory> createHotCaseCategory({
-    required String name,
-    String? code,
-    int? sortOrder,
-    required String status,
-    required bool hotTab,
-  }) async {
-    final payload = <String, Object?>{
-      'categoryName': name,
-      'status': status,
-      'hotTab': hotTab,
-    };
-    if (code != null && code.isNotEmpty) {
-      payload['categoryCode'] = code;
-    }
-    if (sortOrder != null) {
-      payload['sortOrder'] = sortOrder;
-    }
-    final data = await _request(
-      'POST',
-      '/api/admin/home-case-categories',
-      data: payload,
-    );
-    return HotCaseCategory.fromJson(asMap(data));
-  }
-
-  Future<HotCaseCategory> updateHotCaseCategory({
-    required int id,
-    required String name,
-    required int sortOrder,
-    required String status,
-    required bool hotTab,
-  }) async {
-    final data = await _request(
-      'PUT',
-      '/api/admin/home-case-categories/$id',
-      data: {
-        'categoryName': name,
-        'sortOrder': sortOrder,
-        'status': status,
-        'hotTab': hotTab,
-      },
-    );
-    return HotCaseCategory.fromJson(asMap(data));
-  }
-
-  Future<PageResult<HotCaseItem>> hotCases({
-    String? caseId,
-    String? title,
-    int? categoryId,
-    String? categoryCode,
-    String? status,
-    bool? homeRecommended,
-    String? createdFrom,
-    String? createdTo,
-    String? updatedFrom,
-    String? updatedTo,
-    int page = 1,
-    int pageSize = 100,
-  }) async {
-    final query = <String, Object?>{'page': page, 'pageSize': pageSize};
-    if (caseId != null && caseId.isNotEmpty) {
-      query['caseId'] = caseId;
-    }
-    if (title != null && title.isNotEmpty) {
-      query['title'] = title;
-    }
-    if (categoryId != null && categoryId > 0) {
-      query['categoryId'] = categoryId;
-    }
-    if (categoryCode != null && categoryCode.isNotEmpty) {
-      query['categoryCode'] = categoryCode;
-    }
-    if (status != null && status.isNotEmpty) {
-      query['status'] = status;
-    }
-    if (homeRecommended != null) {
-      query['homeRecommended'] = homeRecommended;
-    }
-    if (createdFrom != null && createdFrom.isNotEmpty) {
-      query['createdFrom'] = createdFrom;
-    }
-    if (createdTo != null && createdTo.isNotEmpty) {
-      query['createdTo'] = createdTo;
-    }
-    if (updatedFrom != null && updatedFrom.isNotEmpty) {
-      query['updatedFrom'] = updatedFrom;
-    }
-    if (updatedTo != null && updatedTo.isNotEmpty) {
-      query['updatedTo'] = updatedTo;
-    }
-    final data = await _request('GET', '/api/admin/home-cases', query: query);
-    return PageResult.fromJson(asMap(data), HotCaseItem.fromJson);
-  }
-
-  Future<HotCaseItem> saveHotCase({
-    int? id,
-    required Map<String, Object?> payload,
-  }) async {
-    final data = await _request(
-      id == null ? 'POST' : 'PUT',
-      id == null ? '/api/admin/home-cases' : '/api/admin/home-cases/$id',
-      data: payload,
-    );
-    return HotCaseItem.fromJson(asMap(data));
-  }
-
-  Future<HotCaseItem> hotCaseAction({
-    required int id,
-    required String action,
-    String? reason,
-  }) async {
-    final data = await _request(
-      'POST',
-      '/api/admin/home-cases/$id/$action',
-      data: reason == null ? null : {'reason': reason},
-    );
-    return HotCaseItem.fromJson(asMap(data));
-  }
-
-  Future<HotCaseUploadResult> uploadHotCaseCover({
-    required List<int> bytes,
-    required String filename,
-  }) async {
-    final data = await _request(
-      'POST',
-      '/api/admin/home-cases/covers',
-      data: FormData.fromMap({
-        'file': MultipartFile.fromBytes(bytes, filename: filename),
-      }),
-    );
-    return HotCaseUploadResult.fromJson(asMap(data));
-  }
-
-  Future<HotCaseUploadResult> uploadHotCaseVideo({
-    required List<int> bytes,
-    required String filename,
-  }) async {
-    final data = await _request(
-      'POST',
-      '/api/admin/home-cases/videos',
-      data: FormData.fromMap({
-        'file': MultipartFile.fromBytes(bytes, filename: filename),
-      }),
-      sendTimeout: const Duration(minutes: 10),
-      receiveTimeout: const Duration(minutes: 10),
-    );
-    return HotCaseUploadResult.fromJson(asMap(data));
-  }
-
   /// 查询后台配置项详情。
   ///
   /// 百度 VOD 音色页通过该接口读取数据库中的 preset.voices，不直接请求百度。
   Future<AdminConfigItem> configDetail(String configKey) async {
     final data = await _request('GET', '/api/admin/configs/$configKey');
     return AdminConfigItem.fromJson(asMap(data));
+  }
+
+  Future<List<AdminConfigItem>> configs() async {
+    final data = await _request('GET', '/api/admin/configs');
+    return asList(
+      data,
+    ).map((item) => AdminConfigItem.fromJson(asMap(item))).toList();
+  }
+
+  Future<List<AdminRoleRecord>> roles() async {
+    final data = await _request('GET', '/api/admin/roles');
+    return asList(
+      data,
+    ).map((item) => AdminRoleRecord.fromJson(asMap(item))).toList();
+  }
+
+  Future<AdminRoleRecord> updateRolePermissions({
+    required String roleId,
+    required List<String> permissions,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/roles/$roleId/permissions',
+      data: {'permissions': permissions},
+    );
+    return AdminRoleRecord.fromJson(asMap(data));
+  }
+
+  Future<PageResult<AdminAuditLogRecord>> auditLogs({
+    int page = 1,
+    int pageSize = 20,
+    String? module,
+    String? action,
+    String? adminUsername,
+    String? targetType,
+    String? targetId,
+    DateTime? createdFrom,
+    DateTime? createdTo,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/audit-logs',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        if (module != null && module.isNotEmpty) 'module': module,
+        if (action != null && action.isNotEmpty) 'action': action,
+        if (adminUsername != null && adminUsername.isNotEmpty)
+          'adminUsername': adminUsername,
+        if (targetType != null && targetType.isNotEmpty)
+          'targetType': targetType,
+        if (targetId != null && targetId.isNotEmpty) 'targetId': targetId,
+        if (createdFrom != null) 'createdFrom': createdFrom.toIso8601String(),
+        if (createdTo != null) 'createdTo': createdTo.toIso8601String(),
+      },
+    );
+    return PageResult.fromJson(asMap(data), AdminAuditLogRecord.fromJson);
+  }
+
+  Future<OfferHunterDashboard> offerHunterDashboard() async {
+    final data = await _request('GET', '/api/admin/offer-hunter/dashboard');
+    return OfferHunterDashboard.fromJson(asMap(data));
+  }
+
+  Future<List<OfferHunterCategory>> offerHunterCategories() async {
+    final data = await _request(
+      'GET',
+      '/api/admin/offer-hunter/knowledge/categories',
+    );
+    return asList(
+      data,
+    ).map((item) => OfferHunterCategory.fromJson(asMap(item))).toList();
+  }
+
+  Future<List<OfferHunterPoint>> offerHunterPoints({String? categoryId}) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/offer-hunter/knowledge/points',
+      query: {
+        if (categoryId != null && categoryId.isNotEmpty)
+          'categoryId': categoryId,
+      },
+    );
+    return asList(
+      data,
+    ).map((item) => OfferHunterPoint.fromJson(asMap(item))).toList();
+  }
+
+  Future<OfferHunterPoint> offerHunterPointDetail(String pointId) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/offer-hunter/knowledge/points/$pointId',
+    );
+    return OfferHunterPoint.fromJson(asMap(data));
+  }
+
+  Future<OfferHunterPoint> saveOfferHunterPoint({
+    required Map<String, Object?> payload,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/offer-hunter/knowledge/points',
+      data: payload,
+    );
+    final saved = OfferHunterPoint.fromJson(asMap(data));
+    return offerHunterPointDetail(saved.pointId);
+  }
+
+  Future<void> publishOfferHunterPoint({
+    required String pointId,
+    required bool published,
+  }) async {
+    await _request(
+      'PUT',
+      '/api/admin/offer-hunter/knowledge/points/$pointId/publish',
+      query: {'published': published},
+    );
+  }
+
+  Future<List<OfferHunterQuestion>> offerHunterQuestions({
+    String? categoryId,
+    String? pointId,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/offer-hunter/questions',
+      query: {
+        if (categoryId != null && categoryId.isNotEmpty)
+          'categoryId': categoryId,
+        if (pointId != null && pointId.isNotEmpty) 'pointId': pointId,
+      },
+    );
+    return asList(
+      data,
+    ).map((item) => OfferHunterQuestion.fromJson(asMap(item))).toList();
+  }
+
+  Future<OfferHunterQuestion> saveOfferHunterQuestion({
+    required Map<String, Object?> payload,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/offer-hunter/questions',
+      data: payload,
+    );
+    return OfferHunterQuestion.fromJson(asMap(data));
+  }
+
+  Future<void> publishOfferHunterQuestion({
+    required String questionId,
+    required bool published,
+  }) async {
+    await _request(
+      'PUT',
+      '/api/admin/offer-hunter/questions/$questionId/publish',
+      query: {'published': published},
+    );
+  }
+
+  Future<void> seedOfferHunterDefaultContent() async {
+    await _request('POST', '/api/admin/offer-hunter/seed/default-content');
   }
 
   /// 保存后台配置项。
@@ -618,17 +849,6 @@ class ApiClient {
       data: {'configValueJson': configValueJson, 'status': status},
     );
     return AdminConfigItem.fromJson(asMap(data));
-  }
-
-  /// 手动触发后端从百度获取音色列表。
-  ///
-  /// 后端会调用百度 /v2/tts/voices 并刷新当前 App schema 的 preset.voices。
-  Future<BaiduVodVoiceRefreshSummary> refreshBaiduVodVoices() async {
-    final data = await _request(
-      'POST',
-      '/api/admin/configs/baidu-vod-voices/refresh',
-    );
-    return BaiduVodVoiceRefreshSummary.fromJson(asMap(data));
   }
 
   Future<InviteRulesConfig> inviteRules() async {
@@ -810,17 +1030,52 @@ class ApiClient {
     int page = 1,
     int pageSize = 20,
     String? keyword,
+    String? difficulty,
+    int? level,
+    String? onlineStatus,
+    String? copyrightStatus,
   }) async {
+    final query = <String, Object?>{
+      'page': page,
+      'pageSize': pageSize,
+      if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
+      if (difficulty != null && difficulty.isNotEmpty) 'difficulty': difficulty,
+      if (onlineStatus != null && onlineStatus.isNotEmpty)
+        'onlineStatus': onlineStatus,
+      if (copyrightStatus != null && copyrightStatus.isNotEmpty)
+        'copyrightStatus': copyrightStatus,
+    };
+    if (level != null) query['level'] = level;
     final data = await _request(
       'GET',
       '/api/admin/solfeggio/songs',
-      query: {
-        'page': page,
-        'pageSize': pageSize,
-        if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
-      },
+      query: query,
     );
     return PageResult.fromJson(asMap(data), SolfeggioAdminSong.fromJson);
+  }
+
+  Future<SolfeggioCatalogSummary> solfeggioCatalogSummary() async {
+    final data = await _request('GET', '/api/admin/solfeggio/summary');
+    return SolfeggioCatalogSummary.fromJson(asMap(data));
+  }
+
+  Future<SolfeggioPublishCheck> solfeggioSongPublishCheck(int songId) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/solfeggio/songs/$songId/publish-check',
+    );
+    return SolfeggioPublishCheck.fromJson(asMap(data));
+  }
+
+  Future<SolfeggioPublishCheck> validateSolfeggioArrangement(
+    SolfeggioAdminArrangement arrangement,
+  ) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/arrangements/validate',
+      data: arrangement.toPayload(),
+    );
+    return SolfeggioPublishCheck.fromJson(asMap(data));
   }
 
   Future<SolfeggioAdminSong> saveSolfeggioSong(SolfeggioAdminSong song) async {
@@ -893,65 +1148,6 @@ class ApiClient {
     return asMap(data);
   }
 
-  Future<List<AdminSongModelConfig>> songModels() async {
-    final data = await _request('GET', '/api/admin/song/models');
-    return asList(
-      data,
-    ).map((item) => AdminSongModelConfig.fromJson(asMap(item))).toList();
-  }
-
-  Future<AdminSongModelConfig> saveSongModel(AdminSongModelConfig item) async {
-    final creating = item.id.isEmpty;
-    final data = await _request(
-      creating ? 'POST' : 'PUT',
-      creating ? '/api/admin/song/models' : '/api/admin/song/models/${item.id}',
-      data: item.toPayload(),
-    );
-    return AdminSongModelConfig.fromJson(asMap(data));
-  }
-
-  Future<List<AdminSongScenarioConfig>> songScenarios() async {
-    final data = await _request('GET', '/api/admin/song/scenarios');
-    return asList(
-      data,
-    ).map((item) => AdminSongScenarioConfig.fromJson(asMap(item))).toList();
-  }
-
-  Future<AdminSongScenarioConfig> saveSongScenario(
-    AdminSongScenarioConfig item,
-  ) async {
-    final creating = item.id.isEmpty;
-    final data = await _request(
-      creating ? 'POST' : 'PUT',
-      creating
-          ? '/api/admin/song/scenarios'
-          : '/api/admin/song/scenarios/${item.id}',
-      data: item.toPayload(),
-    );
-    return AdminSongScenarioConfig.fromJson(asMap(data));
-  }
-
-  Future<List<AdminSongExampleConfig>> songExamples() async {
-    final data = await _request('GET', '/api/admin/song/examples');
-    return asList(
-      data,
-    ).map((item) => AdminSongExampleConfig.fromJson(asMap(item))).toList();
-  }
-
-  Future<AdminSongExampleConfig> saveSongExample(
-    AdminSongExampleConfig item,
-  ) async {
-    final creating = item.id.isEmpty;
-    final data = await _request(
-      creating ? 'POST' : 'PUT',
-      creating
-          ? '/api/admin/song/examples'
-          : '/api/admin/song/examples/${item.id}',
-      data: item.toPayload(),
-    );
-    return AdminSongExampleConfig.fromJson(asMap(data));
-  }
-
   Future<Object?> _request(
     String method,
     String path, {
@@ -960,12 +1156,14 @@ class ApiClient {
     bool authenticated = true,
     Duration? sendTimeout,
     Duration? receiveTimeout,
+    Map<String, Object?>? headers,
   }) async {
     _dio.options.baseUrl = baseUrl.trim();
     _dio.options.headers = {
       'X-App-Code': appCode,
       if (authenticated && token != null && token!.isNotEmpty)
         'Authorization': 'Bearer $token',
+      ...?headers,
     };
     try {
       final response = await _dio.request<Object?>(
@@ -998,6 +1196,10 @@ class ApiClient {
           statusCode: 413,
         );
       }
+      if (authenticated && statusCode == 401) {
+        token = null;
+        onUnauthorized?.call();
+      }
       final body = asMap(error.response?.data);
       throw ApiException(
         body['message']?.toString() ?? error.message ?? '网络异常',
@@ -1007,6 +1209,11 @@ class ApiClient {
     } catch (_) {
       throw const ApiException('请求失败');
     }
+  }
+
+  String _dateOnly(DateTime value) {
+    String two(int number) => number.toString().padLeft(2, '0');
+    return '${value.year.toString().padLeft(4, '0')}-${two(value.month)}-${two(value.day)}';
   }
 
   /// 获取用户反馈列表

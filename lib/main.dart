@@ -62,45 +62,29 @@ class _AdminRootState extends State<AdminRoot> {
   SessionStage _stage = SessionStage.booting;
   AdminInfo? _admin;
   String? _error;
-  bool _demoMode = false;
 
   @override
   void initState() {
     super.initState();
     final baseUrl = _initialApiBaseUrl(widget.storage);
     final token = widget.storage.read('adminToken');
-    _api = ApiClient(baseUrl: baseUrl, token: token);
+    _api = ApiClient(baseUrl: baseUrl, token: token)
+      ..onUnauthorized = _handleUnauthorized;
     _restoreSession();
   }
 
   String _initialApiBaseUrl(BrowserStorage storage) {
     final defaultBaseUrl = AdminBuildConfig.defaultApiBaseUrl.trim();
     final savedBaseUrl = storage.read('apiBaseUrl')?.trim();
-    if (savedBaseUrl == null || savedBaseUrl.isEmpty) {
-      return defaultBaseUrl;
+    final resolved = resolveInitialAdminApiBaseUrl(
+      defaultBaseUrl: defaultBaseUrl,
+      savedBaseUrl: savedBaseUrl,
+      lockToDefault: AdminBuildConfig.locksApiBaseUrl,
+    );
+    if (savedBaseUrl != null && savedBaseUrl != resolved) {
+      storage.write('apiBaseUrl', resolved);
     }
-
-    final savedUri = Uri.tryParse(savedBaseUrl);
-    final defaultUri = Uri.tryParse(defaultBaseUrl);
-    if (savedUri == null || defaultUri == null) {
-      return savedBaseUrl;
-    }
-
-    final sameHostAsDefault =
-        savedUri.host.isNotEmpty && savedUri.host == defaultUri.host;
-    final savedUsesDirectBackendPort =
-        savedUri.hasPort && savedUri.port == 8080;
-    final defaultUsesProxyPort = defaultUri.hasPort
-        ? defaultUri.port != 8080
-        : true;
-    if (sameHostAsDefault &&
-        savedUsesDirectBackendPort &&
-        defaultUsesProxyPort) {
-      storage.write('apiBaseUrl', defaultBaseUrl);
-      return defaultBaseUrl;
-    }
-
-    return savedBaseUrl;
+    return resolved;
   }
 
   Future<void> _restoreSession() async {
@@ -131,14 +115,19 @@ class _AdminRootState extends State<AdminRoot> {
     required String username,
     required String password,
   }) async {
-    _api.baseUrl = baseUrl;
+    late final String normalizedBaseUrl;
+    try {
+      normalizedBaseUrl = normalizeAdminApiBaseUrl(baseUrl);
+    } on FormatException catch (error) {
+      throw ApiException(error.message.toString());
+    }
+    _api.baseUrl = normalizedBaseUrl;
     final result = await _api.login(username: username, password: password);
     _api.token = result.accessToken;
-    widget.storage.write('apiBaseUrl', baseUrl);
+    widget.storage.write('apiBaseUrl', normalizedBaseUrl);
     widget.storage.write('adminToken', result.accessToken);
     setState(() {
       _admin = result.admin;
-      _demoMode = false;
       _error = null;
       _stage = result.admin.forcePasswordChange
           ? SessionStage.changePassword
@@ -146,30 +135,10 @@ class _AdminRootState extends State<AdminRoot> {
     });
   }
 
-  void _enterDemo({required String baseUrl, required String username}) {
-    _api.baseUrl = baseUrl;
-    widget.storage.write('apiBaseUrl', baseUrl);
-    setState(() {
-      _admin = AdminInfo(
-        id: 'demo',
-        username: username.isEmpty ? '管理员' : username,
-        status: 'ACTIVE',
-        forcePasswordChange: false,
-      );
-      _demoMode = true;
-      _error = null;
-      _stage = SessionStage.dashboard;
-    });
-  }
-
   Future<void> _changePassword({
     required String currentPassword,
     required String newPassword,
   }) async {
-    if (_demoMode) {
-      setState(() => _stage = SessionStage.dashboard);
-      return;
-    }
     final admin = await _api.changePassword(
       currentPassword: currentPassword,
       newPassword: newPassword,
@@ -181,18 +150,28 @@ class _AdminRootState extends State<AdminRoot> {
   }
 
   Future<void> _logout() async {
-    if (!_demoMode) {
-      try {
-        await _api.logout();
-      } catch (_) {
-        // Local logout should still succeed when the server is unavailable.
-      }
+    try {
+      await _api.logout();
+    } catch (_) {
+      // Local logout should still succeed when the server is unavailable.
     }
     widget.storage.remove('adminToken');
     _api.token = null;
     setState(() {
       _admin = null;
-      _demoMode = false;
+      _stage = SessionStage.login;
+    });
+  }
+
+  void _handleUnauthorized() {
+    widget.storage.remove('adminToken');
+    _api.token = null;
+    if (!mounted || _stage == SessionStage.login) {
+      return;
+    }
+    setState(() {
+      _admin = null;
+      _error = '登录已过期，请重新登录';
       _stage = SessionStage.login;
     });
   }
@@ -205,9 +184,9 @@ class _AdminRootState extends State<AdminRoot> {
       ),
       SessionStage.login => LoginScreen(
         initialBaseUrl: _api.baseUrl,
+        apiBaseUrlLocked: AdminBuildConfig.locksApiBaseUrl,
         initialError: _error,
         onLogin: _login,
-        onDemo: _enterDemo,
       ),
       SessionStage.changePassword => ChangePasswordScreen(
         admin: _admin,
@@ -216,8 +195,7 @@ class _AdminRootState extends State<AdminRoot> {
       ),
       SessionStage.dashboard => ShellPage(
         api: _api,
-        admin: _admin ?? AdminInfo.demo,
-        demoMode: _demoMode,
+        admin: _admin!,
         environmentOverride: AdminBuildConfig.environment,
         onLogout: _logout,
         onChangePassword: () {

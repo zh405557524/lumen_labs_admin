@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>钢琴视奏官网设计对照</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px;
+      color: #10224e;
+      background: #eef1f8;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    }
+    header {
+      width: 1472px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 24px; }
+    p { margin: 6px 0 0; color: #69738b; font-size: 13px; }
+    main {
+      width: 1472px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 720px 720px;
+      gap: 32px;
+    }
+    section {
+      overflow: hidden;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 18px 48px rgba(20, 34, 73, 0.12);
+    }
+    h2 {
+      height: 48px;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      border-bottom: 1px solid #e3e7f1;
+      font-size: 14px;
+    }
+    .viewport {
+      position: relative;
+      width: 720px;
+      height: 450px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .reference img {
+      position: absolute;
+      top: 0;
+      left: -76px;
+      width: 872px;
+      max-width: none;
+    }
+    iframe {
+      width: 1440px;
+      height: 900px;
+      border: 0;
+      transform: scale(0.5);
+      transform-origin: top left;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>首屏设计还原对照</h1>
+      <p>左侧为用户参考图首屏；右侧为本地浏览器 1440×900 中文首屏，均归一化到 720×450。</p>
+    </div>
+    <p>state: zh-CN / top / desktop</p>
+  </header>
+  <main>
+    <section class="reference">
+      <h2>Source visual truth</h2>
+      <div class="viewport"><img src="reference-design.png" alt="用户提供的钢琴视奏官网设计图"></div>
+    </section>
+    <section>
+      <h2>Browser implementation</h2>
+      <div class="viewport"><iframe src="http://127.0.0.1:58442/?compare=1#top" title="本地官网首屏"></iframe></div>
+    </section>
+  </main>
+</body>
+</html>

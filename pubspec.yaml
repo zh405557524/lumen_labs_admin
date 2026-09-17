@@ -38,6 +38,11 @@ dependencies:
   intl: ^0.20.2
   web: ^1.1.1
   file_picker: ^11.0.2
+  simple_sheet_music:
+    git:
+      url: https://github.com/zh405557524/Solfeggio.git
+      ref: 91add6505843bf711e5573b8e0b6ba2c3fe9f0d0
+      path: packages/simple_sheet_music
 
 dev_dependencies:
   flutter_test:

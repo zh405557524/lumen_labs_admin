@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/admin_ui.dart';
 import '../../core/api_client.dart';
-import '../../core/formatters.dart';
 import '../../data/admin_repository.dart';
 import '../../models/admin_models.dart';
 import '../page_helpers.dart';
@@ -17,18 +15,683 @@ class UsersPage extends StatefulWidget {
   State<UsersPage> createState() => _UsersPageState();
 }
 
-class _UsersPageState extends State<UsersPage> {
-  int tab = 0;
-  final phone = TextEditingController();
-  final userId = TextEditingController();
-  final nickname = TextEditingController();
-  final createdRange = TextEditingController();
-  UserAccountStatus? status;
-  bool loading = true;
-  bool testLoading = false;
-  List<AdminUser> users = [];
+class _UsersPageState extends State<UsersPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController tabController;
+  final keywordController = TextEditingController();
+  PageResult<BackendUserListItem>? users;
+  AdminUserSummary? summary;
   List<BackendTestUserItem> testUsers = [];
-  final Set<String> selectedTestUserIds = {};
+  AdminReviewAccount? reviewAccount;
+  String? status;
+  DateTimeRange? registeredRange;
+  String? error;
+  int page = 1;
+  int pageSize = 10;
+  bool loading = true;
+  bool submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    tabController = TabController(length: 3, vsync: this);
+    _loadUsers();
+    _loadTestUsers();
+    _loadReviewAccount();
+  }
+
+  @override
+  void dispose() {
+    tabController.dispose();
+    keywordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUsers({int? targetPage}) async {
+    setState(() {
+      loading = true;
+      error = null;
+      page = targetPage ?? page;
+    });
+    try {
+      final endExclusive = registeredRange == null
+          ? null
+          : DateTime(
+              registeredRange!.end.year,
+              registeredRange!.end.month,
+              registeredRange!.end.day + 1,
+            );
+      final values = await Future.wait<Object>([
+        widget.repository.api.users(
+          page: page,
+          pageSize: pageSize,
+          keyword: keywordController.text.trim(),
+          status: status,
+          createdFrom: registeredRange?.start.toIso8601String(),
+          createdTo: endExclusive?.toIso8601String(),
+        ),
+        widget.repository.api.userSummary(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        users = values[0] as PageResult<BackendUserListItem>;
+        summary = values[1] as AdminUserSummary;
+      });
+    } catch (value) {
+      if (mounted) setState(() => error = readableError(value));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _loadTestUsers() async {
+    try {
+      final result = await widget.repository.api.testUsers();
+      if (mounted) setState(() => testUsers = result.items);
+    } catch (value) {
+      if (mounted) setState(() => error = readableError(value));
+    }
+  }
+
+  Future<void> _loadReviewAccount() async {
+    try {
+      final result = await widget.repository.api.reviewAccount();
+      if (mounted) setState(() => reviewAccount = result);
+    } catch (value) {
+      if (mounted) setState(() => error = readableError(value));
+    }
+  }
+
+  Future<void> _pickRegisteredRange() async {
+    final now = DateTime.now();
+    final value = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 1),
+      initialDateRange: registeredRange,
+      helpText: '选择注册日期',
+    );
+    if (value == null || !mounted) return;
+    setState(() => registeredRange = value);
+  }
+
+  Future<void> _changeStatus(BackendUserListItem user) async {
+    final frozen = user.status?.toUpperCase() == 'FROZEN';
+    final reason = await askReason(
+      context,
+      title: frozen ? '恢复用户' : '冻结用户',
+      message: frozen
+          ? '恢复后用户可重新登录并使用服务。目标：${user.phone ?? user.id}'
+          : '冻结后现有访问令牌会立即失效。目标：${user.phone ?? user.id}',
+      confirmLabel: frozen ? '确认恢复' : '确认冻结',
+      danger: !frozen,
+    );
+    if (reason == null || submitting) return;
+    final targetStatus = frozen ? 'ACTIVE' : 'FROZEN';
+    final signature = 'user-status:${user.id}:$targetStatus:$reason';
+    final key = widget.repository.idempotencyKeyFor(signature);
+    await _submit(() async {
+      await widget.repository.api.changeUserStatus(
+        userId: user.id,
+        status: targetStatus,
+        reason: reason,
+        idempotencyKey: key,
+      );
+      widget.repository.completeIdempotency(signature);
+      await _loadUsers();
+    }, frozen ? '用户已恢复' : '用户已冻结');
+  }
+
+  Future<void> _deleteUser(BackendUserListItem user) async {
+    if (!widget.repository.isSuperAdmin) return;
+    final reason = await askReason(
+      context,
+      title: '删除用户',
+      message:
+          '用户将进入不可恢复的 DELETED 终态，令牌全部失效；订单、积分、会员和资源记录会保留。目标：${user.phone ?? user.id}',
+      confirmLabel: '确认删除',
+      danger: true,
+    );
+    if (reason == null || submitting) return;
+    final signature = 'user-delete:${user.id}:$reason';
+    final key = widget.repository.idempotencyKeyFor(signature);
+    await _submit(() async {
+      await widget.repository.api.deleteUser(
+        userId: user.id,
+        reason: reason,
+        idempotencyKey: key,
+      );
+      widget.repository.completeIdempotency(signature);
+      await _loadUsers();
+    }, '用户已删除');
+  }
+
+  Future<void> _openDetail(BackendUserListItem user) async {
+    await showRightDrawer<void>(
+      context,
+      width: 420,
+      child: _UserDetailDrawer(
+        repository: widget.repository,
+        user: user,
+        onChanged: () => _loadUsers(),
+      ),
+    );
+  }
+
+  Future<void> _changeReview({required bool sandbox}) async {
+    final account = reviewAccount;
+    if (account == null || submitting) return;
+    final current = sandbox ? account.reviewSandboxEnabled : account.frozen;
+    final reason = await askReason(
+      context,
+      title: sandbox ? '切换审核沙盒' : '切换审核账号状态',
+      message: sandbox
+          ? '将审核账号沙盒模式切换为 ${current ? '关闭' : '开启'}。'
+          : '将审核账号切换为 ${current ? '正常' : '冻结'}。',
+      confirmLabel: '确认提交',
+      danger: !sandbox && !current,
+    );
+    if (reason == null) return;
+    await _submit(() async {
+      final updated = sandbox
+          ? await widget.repository.api.changeReviewSandbox(
+              enabled: !current,
+              reason: reason,
+            )
+          : await widget.repository.api.changeReviewFrozen(
+              frozen: !current,
+              reason: reason,
+            );
+      if (mounted) setState(() => reviewAccount = updated);
+    }, '审核账号配置已更新');
+  }
+
+  Future<void> _submit(Future<void> Function() action, String success) async {
+    setState(() => submitting = true);
+    try {
+      await action();
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(success)));
+    } catch (value) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(readableError(value))));
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Material(
+          color: Colors.white,
+          child: TabBar(
+            controller: tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            tabs: const [
+              Tab(text: '真实用户'),
+              Tab(text: '测试用户'),
+              Tab(text: '审核账号'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: tabController,
+            children: [_userTab(), _testUserTab(), _reviewTab()],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _userTab() {
+    return PageBody(
+      children: [
+        const AdminPageHeader(
+          title: '用户运营 / 用户与审核账号',
+          subtitle: '管理当前 App 的真实用户，查看 360° 业务数据并执行账号操作。',
+        ),
+        ShellCard(
+          title: '筛选条件',
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                children: [
+                  FilterTextField(
+                    controller: keywordController,
+                    hint: '输入用户 ID、手机号、昵称或邀请码',
+                    width: 300,
+                  ),
+                  FilterSelect<String>(
+                    value: status,
+                    hint: '全部状态',
+                    width: 180,
+                    items: const [
+                      DropdownMenuItem(value: null, child: Text('全部状态')),
+                      DropdownMenuItem(value: 'ACTIVE', child: Text('正常')),
+                      DropdownMenuItem(value: 'FROZEN', child: Text('已冻结')),
+                      DropdownMenuItem(value: 'DELETED', child: Text('已删除')),
+                    ],
+                    onChanged: (value) => setState(() => status = value),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _pickRegisteredRange,
+                      icon: const Icon(Icons.calendar_month_outlined),
+                      label: Text(
+                        registeredRange == null
+                            ? '注册日期'
+                            : '${_day(registeredRange!.start)} ~ ${_day(registeredRange!.end)}',
+                      ),
+                    ),
+                  ),
+                  PrimaryActionButton(
+                    label: '搜索',
+                    icon: Icons.search,
+                    onPressed: loading ? null : () => _loadUsers(targetPage: 1),
+                  ),
+                  SecondaryActionButton(
+                    label: '重置',
+                    onPressed: loading
+                        ? null
+                        : () {
+                            keywordController.clear();
+                            setState(() {
+                              status = null;
+                              registeredRange = null;
+                            });
+                            _loadUsers(targetPage: 1);
+                          },
+                  ),
+                ],
+              ),
+              if (status != null || registeredRange != null) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 7),
+                      child: Text('已选择条件：', style: TextStyle(color: mutedText)),
+                    ),
+                    if (status != null)
+                      InputChip(
+                        label: Text('用户状态：${_statusLabel(status!)}'),
+                        onDeleted: () => setState(() => status = null),
+                      ),
+                    if (registeredRange != null)
+                      InputChip(
+                        label: Text(
+                          '注册日期：${_day(registeredRange!.start)} ~ ${_day(registeredRange!.end)}',
+                        ),
+                        onDeleted: () => setState(() => registeredRange = null),
+                      ),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        status = null;
+                        registeredRange = null;
+                      }),
+                      child: const Text('清空全部'),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (error != null) ErrorBanner(message: error!),
+        if (summary != null)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 12.0;
+              final columns = constraints.maxWidth >= 920 ? 4 : 2;
+              final width =
+                  (constraints.maxWidth - gap * (columns - 1)) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  SummaryMetricCard(
+                    width: width,
+                    label: '用户总数',
+                    value: '${summary!.totalUsers}',
+                    icon: Icons.group_outlined,
+                  ),
+                  SummaryMetricCard(
+                    width: width,
+                    label: '冻结用户',
+                    value: '${summary!.frozenUsers}',
+                    icon: Icons.lock_outline,
+                    accent: const Color(0xFFF79009),
+                  ),
+                  SummaryMetricCard(
+                    width: width,
+                    label: '已删除用户',
+                    value: '${summary!.deletedUsers}',
+                    icon: Icons.delete_outline,
+                    accent: const Color(0xFFD92D20),
+                  ),
+                  SummaryMetricCard(
+                    width: width,
+                    label: '今日注册',
+                    value: '${summary!.registeredToday}',
+                    icon: Icons.person_add_alt_1_outlined,
+                    accent: const Color(0xFF7F56D9),
+                  ),
+                ],
+              );
+            },
+          ),
+        ShellCard(
+          title: '用户列表（共 ${users?.total ?? 0} 条）',
+          trailing: loading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+          child: (users?.items.isEmpty ?? true) && !loading
+              ? const EmptyState(label: '没有符合条件的用户')
+              : Column(
+                  children: [
+                    AdminDataTable(
+                      minWidth: 1040,
+                      columns: const [
+                        '昵称',
+                        '手机号 / 用户 ID',
+                        '用户状态',
+                        '会员状态',
+                        '可用积分',
+                        '订单数',
+                        '注册时间',
+                        '操作',
+                      ],
+                      rows: [
+                        for (final user in users?.items ?? const [])
+                          DataRow(
+                            onSelectChanged: (_) => _openDetail(user),
+                            cells: [
+                              DataCell(_UserIdentity(user: user)),
+                              DataCell(
+                                Text('${user.phone ?? '-'}\nID: ${user.id}'),
+                              ),
+                              DataCell(
+                                StatusTag(_statusLabel(user.status ?? '')),
+                              ),
+                              DataCell(
+                                StatusTag(_membershipLabel(user.vipStatus)),
+                              ),
+                              DataCell(Text('${user.availablePoints}')),
+                              DataCell(Text('${user.orderCount}')),
+                              DataCell(Text(_shortDateTime(user.createdAt))),
+                              actionCell([
+                                textAction('查看详情', () => _openDetail(user)),
+                                textAction(
+                                  user.status?.toUpperCase() == 'FROZEN'
+                                      ? '恢复'
+                                      : '冻结',
+                                  submitting
+                                      ? () {}
+                                      : () => _changeStatus(user),
+                                  danger:
+                                      user.status?.toUpperCase() != 'FROZEN',
+                                ),
+                                if (widget.repository.isSuperAdmin)
+                                  textAction(
+                                    '删除',
+                                    submitting
+                                        ? () {}
+                                        : () => _deleteUser(user),
+                                    danger: true,
+                                  ),
+                              ]),
+                            ],
+                          ),
+                      ],
+                    ),
+                    _UserPager(
+                      page: page,
+                      pageSize: pageSize,
+                      total: users?.total ?? 0,
+                      busy: loading,
+                      onPage: (value) => _loadUsers(targetPage: value),
+                      onPageSize: (value) {
+                        setState(() => pageSize = value);
+                        _loadUsers(targetPage: 1);
+                      },
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _testUserTab() {
+    return PageBody(
+      children: [
+        const AdminPageHeader(
+          title: '用户运营 / 测试用户',
+          subtitle: '测试账号仅用于非生产业务验证，不计入真实用户指标。',
+        ),
+        ShellCard(
+          title: '测试用户',
+          trailing: FilledButton.icon(
+            onPressed: submitting
+                ? null
+                : () => _submit(() async {
+                    await widget.repository.api.createTestUser();
+                    await _loadTestUsers();
+                  }, '测试用户已创建'),
+            icon: const Icon(Icons.add),
+            label: const Text('创建测试用户'),
+          ),
+          child: testUsers.isEmpty
+              ? const EmptyState(label: '暂无测试用户')
+              : AdminDataTable(
+                  columns: const ['用户', '状态', '会员', '积分', '创建时间', '操作'],
+                  rows: [
+                    for (final user in testUsers)
+                      DataRow(
+                        cells: [
+                          DataCell(Text('${user.nickname}\n${user.phone}')),
+                          DataCell(StatusTag(_statusLabel(user.status))),
+                          DataCell(StatusTag(_membershipLabel(user.vipStatus))),
+                          DataCell(Text('${user.availablePoints}')),
+                          DataCell(Text(_shortDateTime(user.createdAt))),
+                          actionCell([
+                            textAction(
+                              '删除',
+                              submitting
+                                  ? () {}
+                                  : () => _submit(() async {
+                                      await widget.repository.api
+                                          .deleteTestUser(user.id);
+                                      await _loadTestUsers();
+                                    }, '测试用户已删除'),
+                              danger: true,
+                            ),
+                          ]),
+                        ],
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _reviewTab() {
+    final account = reviewAccount;
+    return PageBody(
+      children: [
+        const AdminPageHeader(
+          title: '用户运营 / 审核账号',
+          subtitle: '管理 App Store 和 Google Play 审核账号的状态与沙盒能力。',
+        ),
+        if (error != null) ErrorBanner(message: error!),
+        ShellCard(
+          title: 'App Store / Google Play 审核账号',
+          child: account == null
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  children: [
+                    DetailRow('App', account.appCode),
+                    DetailRow('手机号', account.phone),
+                    DetailRow('用户 ID', account.userId ?? '-'),
+                    DetailRow('账号状态', account.frozen ? 'FROZEN' : 'ACTIVE'),
+                    DetailRow(
+                      '审核沙盒',
+                      account.reviewSandboxEnabled ? '已开启' : '已关闭',
+                    ),
+                    const SizedBox(height: 18),
+                    Wrap(
+                      spacing: 12,
+                      children: [
+                        OutlinedButton(
+                          onPressed: submitting
+                              ? null
+                              : () => _changeReview(sandbox: false),
+                          child: Text(account.frozen ? '恢复账号' : '冻结账号'),
+                        ),
+                        OutlinedButton(
+                          onPressed:
+                              submitting || !account.reviewSandboxSupported
+                              ? null
+                              : () => _changeReview(sandbox: true),
+                          child: Text(
+                            account.reviewSandboxEnabled ? '关闭沙盒' : '开启沙盒',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _UserIdentity extends StatelessWidget {
+  const _UserIdentity({required this.user});
+
+  final BackendUserListItem user;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = (user.nickname?.trim().isNotEmpty ?? false)
+        ? user.nickname!.trim()
+        : '未设置昵称';
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 16,
+          backgroundColor: softBlue,
+          child: Text(text.characters.first.toUpperCase()),
+        ),
+        const SizedBox(width: 8),
+        Text(text, style: const TextStyle(fontWeight: FontWeight.w800)),
+      ],
+    );
+  }
+}
+
+class _UserPager extends StatelessWidget {
+  const _UserPager({
+    required this.page,
+    required this.pageSize,
+    required this.total,
+    required this.busy,
+    required this.onPage,
+    required this.onPageSize,
+  });
+
+  final int page;
+  final int pageSize;
+  final int total;
+  final bool busy;
+  final ValueChanged<int> onPage;
+  final ValueChanged<int> onPageSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = total == 0 ? 1 : (total / pageSize).ceil();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 14, 8, 2),
+      child: Row(
+        children: [
+          Text('共 $total 条记录', style: const TextStyle(color: mutedText)),
+          const Spacer(),
+          DropdownButton<int>(
+            value: pageSize,
+            items: const [10, 20, 50]
+                .map(
+                  (value) =>
+                      DropdownMenuItem(value: value, child: Text('$value 条/页')),
+                )
+                .toList(),
+            onChanged: busy
+                ? null
+                : (value) => value == null ? null : onPageSize(value),
+          ),
+          const SizedBox(width: 12),
+          IconButton(
+            onPressed: busy || page <= 1 ? null : () => onPage(page - 1),
+            icon: const Icon(Icons.chevron_left),
+          ),
+          Text(
+            '$page / $pages',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          IconButton(
+            onPressed: busy || page >= pages ? null : () => onPage(page + 1),
+            icon: const Icon(Icons.chevron_right),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UserDetailDrawer extends StatefulWidget {
+  const _UserDetailDrawer({
+    required this.repository,
+    required this.user,
+    required this.onChanged,
+  });
+
+  final AdminRepository repository;
+  final BackendUserListItem user;
+  final VoidCallback onChanged;
+
+  @override
+  State<_UserDetailDrawer> createState() => _UserDetailDrawerState();
+}
+
+class _UserDetailDrawerState extends State<_UserDetailDrawer> {
+  BackendUserDetail? detail;
+  List<BackendPointLedgerItem> ledgers = [];
+  String? error;
+  bool loading = true;
+  bool submitting = false;
 
   @override
   void initState() {
@@ -36,859 +699,567 @@ class _UsersPageState extends State<UsersPage> {
     _load();
   }
 
-  @override
-  void dispose() {
-    phone.dispose();
-    userId.dispose();
-    nickname.dispose();
-    createdRange.dispose();
-    super.dispose();
-  }
-
   Future<void> _load() async {
-    setState(() => loading = true);
-    final result = await widget.repository.loadUsers();
-    if (!mounted) {
-      return;
-    }
     setState(() {
-      users = result;
-      loading = false;
+      loading = true;
+      error = null;
     });
-  }
-
-  Future<void> _loadTestUsers({bool force = false}) async {
-    setState(() => testLoading = true);
-    final result = await widget.repository.loadTestUsers(force: force);
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      testUsers = result;
-      selectedTestUserIds.removeWhere(
-        (id) => !testUsers.any((user) => user.id == id),
-      );
-      testLoading = false;
-    });
-  }
-
-  List<AdminUser> get filtered {
-    return users.where((user) {
-      final matchPhone =
-          phone.text.trim().isEmpty || user.phone.contains(phone.text.trim());
-      final matchId =
-          userId.text.trim().isEmpty || user.id.contains(userId.text.trim());
-      final matchName =
-          nickname.text.trim().isEmpty ||
-          user.nickname.contains(nickname.text.trim());
-      final matchStatus = status == null || user.status == status;
-      return matchPhone && matchId && matchName && matchStatus;
-    }).toList();
-  }
-
-  void _reset() {
-    phone.clear();
-    userId.clear();
-    nickname.clear();
-    createdRange.clear();
-    setState(() => status = null);
-  }
-
-  Future<void> _createTestUser() async {
-    setState(() => testLoading = true);
     try {
-      final created = await widget.repository.createTestUser();
-      if (!mounted) {
-        return;
-      }
+      final values = await Future.wait<Object>([
+        widget.repository.api.userDetail(widget.user.id),
+        widget.repository.api.pointLedgers(
+          userId: widget.user.id,
+          pageSize: 50,
+        ),
+      ]);
+      if (!mounted) return;
       setState(() {
-        testUsers = widget.repository.testUsers;
-        testLoading = false;
+        detail = values[0] as BackendUserDetail;
+        ledgers = (values[1] as PageResult<BackendPointLedgerItem>).items;
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('测试用户已创建：${created.phone}')));
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() => testLoading = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(readableError(error))));
+    } catch (value) {
+      if (mounted) setState(() => error = readableError(value));
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
   }
 
-  Future<void> _batchDeleteTestUsers() async {
-    final selectedUsers = _selectedTestUsers();
-    if (selectedUsers.isEmpty) {
-      return;
+  Future<void> _adjustPoints() async {
+    final result = await _pointDialog(context);
+    if (result == null || submitting) return;
+    final signature =
+        'user-points:${widget.user.id}:${result.$1}:${result.$2}:${result.$3}';
+    setState(() => submitting = true);
+    try {
+      await widget.repository.api.adjustPoints(
+        userId: widget.user.id,
+        mode: result.$1,
+        amount: result.$2,
+        reason: result.$3,
+        idempotencyKey: widget.repository.idempotencyKeyFor(signature),
+      );
+      widget.repository.completeIdempotency(signature);
+      await _load();
+      widget.onChanged();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('积分已调整')));
+      }
+    } catch (value) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(readableError(value))));
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
-    final previewPhones = selectedUsers
-        .take(6)
-        .map((user) => user.phone)
-        .join('\n');
-    final moreText = selectedUsers.length > 6
-        ? '\n等共 ${selectedUsers.length} 个测试用户'
-        : '';
+  }
+
+  Future<void> _toggleFrozen() async {
+    final current = detail?.account.status ?? widget.user.status ?? '';
+    final frozen = current.toUpperCase() == 'FROZEN';
     final reason = await askReason(
       context,
-      title: '批量删除测试用户',
-      message:
-          '将删除并清理选中的 ${selectedUsers.length} 个测试用户：\n$previewPhones$moreText\n\n会清理用户、资料、验证码、邀请关系、积分/会员、订单、作品等相关测试数据，删除后不可恢复。',
-      confirmLabel: '确认批量删除',
-      danger: true,
+      title: frozen ? '恢复用户' : '冻结用户',
+      message: frozen ? '恢复后用户可重新登录。' : '冻结后现有访问令牌会立即失效。',
+      confirmLabel: frozen ? '确认恢复' : '确认冻结',
+      danger: !frozen,
     );
-    if (reason == null) {
-      return;
-    }
-    setState(() => testLoading = true);
+    if (reason == null || submitting) return;
+    final target = frozen ? 'ACTIVE' : 'FROZEN';
+    final signature = 'drawer-user-status:${widget.user.id}:$target:$reason';
+    setState(() => submitting = true);
     try {
-      final result = await widget.repository.batchDeleteTestUsers(
-        selectedUsers,
+      await widget.repository.api.changeUserStatus(
+        userId: widget.user.id,
+        status: target,
+        reason: reason,
+        idempotencyKey: widget.repository.idempotencyKeyFor(signature),
       );
-      if (!mounted) {
-        return;
+      widget.repository.completeIdempotency(signature);
+      await _load();
+      widget.onChanged();
+    } catch (value) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(readableError(value))));
       }
-      setState(() {
-        testUsers = widget.repository.testUsers;
-        selectedTestUserIds.removeAll(result.deletedUserIds);
-        testLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已删除并清理 ${result.deletedCount} 个测试用户')),
-      );
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() => testLoading = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(readableError(error))));
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
-  }
-
-  Future<void> _deleteTestUser(BackendTestUserItem user) async {
-    final reason = await askReason(
-      context,
-      title: '删除测试用户',
-      message: '手机号：${user.phone}\n昵称：${user.nickname}\n此操作会将测试账号软删除，并阻止后续登录。',
-      confirmLabel: '确认删除',
-      danger: true,
-    );
-    if (reason == null) {
-      return;
-    }
-    setState(() => testLoading = true);
-    try {
-      await widget.repository.deleteTestUser(user);
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        testUsers = widget.repository.testUsers;
-        selectedTestUserIds.remove(user.id);
-        testLoading = false;
-      });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('测试用户已删除')));
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() => testLoading = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(readableError(error))));
-    }
-  }
-
-  Future<void> _copy(String value) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (!mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('已复制')));
   }
 
   @override
   Widget build(BuildContext context) {
-    return PageBody(
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SegmentedTabs(
-            tabs: const ['用户列表', '测试用户'],
-            selected: tab,
-            onChanged: (value) {
-              setState(() => tab = value);
-              if (value == 1 && testUsers.isEmpty && !testLoading) {
-                _loadTestUsers(force: true);
-              }
-            },
+    final value = detail;
+    return DefaultTabController(
+      length: 5,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '用户 360 详情',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: '关闭',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
           ),
-        ),
-        if (tab == 0) ...[
-          FilterCard(
-            title: '用户筛选',
-            children: [
-              FilterTextField(controller: phone, hint: '手机号'),
-              FilterTextField(controller: userId, hint: '用户ID'),
-              FilterTextField(controller: nickname, hint: '昵称'),
-              FilterSelect<UserAccountStatus>(
-                value: status,
-                hint: '账号状态',
-                items: enumItems({
-                  null: '全部状态',
-                  UserAccountStatus.normal: '正常',
-                  UserAccountStatus.disabled: '禁用',
-                  UserAccountStatus.deleted: '已删除',
-                }),
-                onChanged: (value) => setState(() => status = value),
-              ),
-              FilterTextField(
-                controller: createdRange,
-                hint: '注册时间范围',
-                width: 260,
-              ),
-              PrimaryActionButton(
-                label: '搜索',
-                icon: Icons.search,
-                onPressed: () => setState(() {}),
-              ),
-              SecondaryActionButton(label: '重置', onPressed: _reset),
-            ],
-          ),
-          ShellCard(
-            title: '用户列表',
-            child: loading
-                ? const Center(child: CircularProgressIndicator())
-                : widget.repository.userDataError != null
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ErrorBanner(message: widget.repository.userDataError!),
-                      const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: SecondaryActionButton(
-                          label: '重新加载',
-                          onPressed: _load,
-                        ),
+          const Divider(height: 1),
+          if (value != null)
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 34,
+                    backgroundColor: softBlue,
+                    child: Text(
+                      (value.profile.nickname ?? value.account.nickname ?? 'U')
+                          .characters
+                          .first
+                          .toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
                       ),
-                    ],
-                  )
-                : filtered.isEmpty
-                ? const EmptyState(label: '暂无真实用户数据')
-                : AdminDataTable(
-                    minWidth: 1450,
-                    columns: const [
-                      '用户ID',
-                      '头像',
-                      '手机号',
-                      '昵称',
-                      '会员状态',
-                      '积分余额',
-                      '注册时间',
-                      '最后登录时间',
-                      '账号状态',
-                      '操作',
-                    ],
-                    rows: [
-                      for (final user in filtered)
-                        DataRow(
-                          cells: [
-                            DataCell(Text(user.id)),
-                            DataCell(
-                              CircleAvatar(
-                                radius: 18,
-                                backgroundColor: const Color(0xFFE0ECFF),
-                                child: Text(
-                                  user.avatarText,
-                                  style: const TextStyle(
-                                    color: primaryBlue,
-                                    fontWeight: FontWeight.w900,
-                                  ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                value.profile.nickname ??
+                                    value.account.nickname ??
+                                    '未设置昵称',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
                             ),
-                            DataCell(Text(maskPhone(user.phone))),
-                            DataCell(Text(user.nickname)),
-                            DataCell(
-                              StatusTag(memberStatusLabel(user.memberStatus)),
-                            ),
-                            DataCell(Text('${user.points}')),
-                            DataCell(Text(formatDate(user.registeredAt))),
-                            DataCell(Text(formatDate(user.lastLoginAt))),
-                            DataCell(StatusTag(userStatusLabel(user.status))),
-                            actionCell([
-                              iconAction(
-                                Icons.visibility_outlined,
-                                '查看详情',
-                                () => _showDetail(user),
-                              ),
-                              textAction(
-                                '删除',
-                                () => _deleteUser(user),
-                                danger: true,
-                              ),
-                            ]),
+                            const SizedBox(width: 8),
+                            StatusTag(_statusLabel(value.account.status ?? '')),
                           ],
                         ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'ID: ${value.account.id}  ·  ${value.account.phone ?? '-'}',
+                          style: const TextStyle(color: mutedText),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '注册时间：${_shortDateTime(value.account.createdAt)}',
+                          style: const TextStyle(
+                            color: mutedText,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: '总览'),
+              Tab(text: '订单'),
+              Tab(text: '积分'),
+              Tab(text: '邀请'),
+              Tab(text: '反馈'),
+            ],
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: loading && value == null
+                ? const Center(child: CircularProgressIndicator())
+                : error != null && value == null
+                ? Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: ErrorBanner(message: error!),
+                  )
+                : TabBarView(
+                    children: [
+                      _overview(value!),
+                      _orders(value),
+                      _points(value),
+                      _invite(value),
+                      _feedback(value),
                     ],
                   ),
           ),
-        ] else ...[
-          ..._testUserCards(),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('取消'),
+                ),
+                const Spacer(),
+                OutlinedButton(
+                  onPressed: submitting ? null : _adjustPoints,
+                  child: const Text('调整积分'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: submitting ? null : _toggleFrozen,
+                  child: Text(
+                    value?.account.status?.toUpperCase() == 'FROZEN'
+                        ? '恢复用户'
+                        : '冻结用户',
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _overview(BackendUserDetail value) {
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        _DrawerSection(
+          title: '基本信息',
+          children: [
+            DetailRow(
+              '昵称',
+              value.profile.nickname ?? value.account.nickname ?? '-',
+            ),
+            DetailRow('手机号', value.account.phone ?? '-'),
+            DetailRow('邮箱', value.account.email ?? '-'),
+            DetailRow('邀请码', value.profile.inviteCode ?? '-'),
+            DetailRow('App', value.account.appCode ?? '-'),
+          ],
+        ),
+        _DrawerSection(
+          title: '会员权益',
+          children: [
+            DetailRow('会员状态', _membershipLabel(value.membership.status)),
+            DetailRow('权益码', value.membership.entitlementCode ?? '-'),
+            DetailRow('生效时间', _shortDateTime(value.membership.startAt)),
+            DetailRow('到期时间', _shortDateTime(value.membership.endAt)),
+          ],
+        ),
+        _DrawerSection(
+          title: '业务概览',
+          children: [
+            DetailRow('订单数', '${value.stats.orderCount}'),
+            DetailRow('反馈数', '${value.stats.feedbackCount}'),
+            DetailRow('可用积分', '${value.points.availablePoints}'),
+            DetailRow('冻结积分', '${value.points.frozenPoints}'),
+          ],
+        ),
       ],
     );
   }
 
-  List<Widget> _testUserCards() {
-    final selectedCount = selectedTestUserIds.length;
-    return [
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          border: Border.all(color: lineColor),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.science_outlined, color: primaryBlue),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '测试用户是真实 App 用户，会生成完整手机号、邀请码、积分账户和用户资料。验证码由本地生成，可在验证码调试中查看，不会调用第三方短信。',
-                style: TextStyle(
-                  color: Color(0xFF475569),
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      ShellCard(
-        title: '测试用户',
-        trailing: Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (testUsers.isNotEmpty)
-              SecondaryActionButton(
-                label: selectedCount == testUsers.length ? '取消全选' : '全选本页',
-                icon: selectedCount == testUsers.length
-                    ? Icons.check_box_outline_blank
-                    : Icons.check_box_outlined,
-                onPressed: testLoading ? null : _toggleAllTestUsers,
-              ),
-            if (selectedCount > 0)
-              Text(
-                '已选择 $selectedCount 个',
-                style: const TextStyle(
-                  color: mutedText,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            if (selectedCount > 0)
-              SecondaryActionButton(
-                label: '清除选择',
-                icon: Icons.close,
-                onPressed: testLoading
-                    ? null
-                    : () => setState(selectedTestUserIds.clear),
-              ),
-            if (selectedCount > 0)
-              PrimaryActionButton(
-                label: '批量删除',
-                icon: Icons.delete_sweep_outlined,
-                danger: true,
-                onPressed: testLoading ? null : _batchDeleteTestUsers,
-              ),
-            SecondaryActionButton(
-              label: '重新加载',
-              icon: Icons.refresh,
-              onPressed: testLoading ? null : () => _loadTestUsers(force: true),
-            ),
-            PrimaryActionButton(
-              label: '创建测试用户',
-              icon: Icons.person_add_alt_1,
-              onPressed: testLoading ? null : _createTestUser,
-            ),
-          ],
-        ),
-        child: testLoading
-            ? const Center(child: CircularProgressIndicator())
-            : widget.repository.testUserDataError != null
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ErrorBanner(message: widget.repository.testUserDataError!),
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: SecondaryActionButton(
-                      label: '重新加载',
-                      onPressed: () => _loadTestUsers(force: true),
-                    ),
+  Widget _orders(BackendUserDetail value) {
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: value.recentOrders.isEmpty
+          ? [const EmptyState(label: '暂无订单')]
+          : [
+              for (final order in value.recentOrders)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    order.orderNo,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                ],
-              )
-            : testUsers.isEmpty
-            ? const EmptyState(label: '暂无测试用户')
-            : AdminDataTable(
-                minWidth: 1360,
-                columns: const [
-                  '选择',
-                  '用户ID',
-                  '头像',
-                  '手机号',
-                  '昵称',
-                  '会员状态',
-                  '积分余额',
-                  '注册时间',
-                  '最后登录时间',
-                  '账号状态',
-                  '操作',
-                ],
-                rows: [
-                  for (final user in testUsers)
-                    DataRow(
-                      selected: selectedTestUserIds.contains(user.id),
-                      cells: [
-                        DataCell(
-                          Checkbox(
-                            value: selectedTestUserIds.contains(user.id),
-                            onChanged: testLoading
-                                ? null
-                                : (selected) => _toggleTestUserSelection(
-                                    user.id,
-                                    selected ?? false,
-                                  ),
-                          ),
-                        ),
-                        DataCell(Text(user.id)),
-                        DataCell(
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: const Color(0xFFE0ECFF),
-                            child: Text(
-                              _testAvatarText(user),
-                              style: const TextStyle(
-                                color: primaryBlue,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                        ),
-                        DataCell(SelectableText(user.phone)),
-                        DataCell(Text(user.nickname)),
-                        DataCell(StatusTag(_vipStatusLabel(user.vipStatus))),
-                        DataCell(Text('${user.availablePoints}')),
-                        DataCell(Text(formatDate(user.createdAt))),
-                        DataCell(Text(formatDate(user.updatedAt))),
-                        DataCell(
-                          StatusTag(backendUserStatusLabel(user.status)),
-                        ),
-                        _testUserActionCell(user),
-                      ],
-                    ),
-                ],
-              ),
-      ),
-    ];
-  }
-
-  List<BackendTestUserItem> _selectedTestUsers() {
-    return testUsers
-        .where((user) => selectedTestUserIds.contains(user.id))
-        .toList();
-  }
-
-  void _toggleTestUserSelection(String userId, bool selected) {
-    setState(() {
-      if (selected) {
-        selectedTestUserIds.add(userId);
-      } else {
-        selectedTestUserIds.remove(userId);
-      }
-    });
-  }
-
-  void _toggleAllTestUsers() {
-    setState(() {
-      if (selectedTestUserIds.length == testUsers.length) {
-        selectedTestUserIds.clear();
-      } else {
-        selectedTestUserIds
-          ..clear()
-          ..addAll(testUsers.map((user) => user.id));
-      }
-    });
-  }
-
-  String _blankAsDash(String? value) {
-    final text = value?.trim();
-    return text == null || text.isEmpty ? '-' : text;
-  }
-
-  String _latestDebugCode(BackendTestUserItem user) {
-    final code = user.latestSms?.debugCode?.trim();
-    return code == null || code.isEmpty ? '-' : code;
-  }
-
-  bool _hasLatestDebugCode(BackendTestUserItem user) {
-    return _latestDebugCode(user) != '-';
-  }
-
-  bool _isDeleted(BackendTestUserItem user) {
-    return user.status.toUpperCase() == 'DELETED';
-  }
-
-  String _testAvatarText(BackendTestUserItem user) {
-    final source = user.nickname.trim().isNotEmpty ? user.nickname : user.id;
-    return source.substring(0, 1);
-  }
-
-  DataCell _testUserActionCell(BackendTestUserItem user) {
-    return DataCell(
-      SizedBox(
-        width: 184,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _compactIconAction(
-              Icons.visibility_outlined,
-              '查看详情',
-              () => _showTestUserDetail(user),
-            ),
-            _compactIconAction(Icons.copy, '复制手机号', () => _copy(user.phone)),
-            if (_blankAsDash(user.inviteCode) != '-')
-              _compactIconAction(
-                Icons.local_offer_outlined,
-                '复制邀请码',
-                () => _copy(user.inviteCode!.trim()),
-              ),
-            _compactIconAction(
-              Icons.sms_outlined,
-              '查看验证码',
-              () => _showTestSmsDetail(user),
-            ),
-            if (!_isDeleted(user))
-              _compactIconAction(
-                Icons.delete_outline,
-                '删除',
-                () => _deleteTestUser(user),
-                danger: true,
-              ),
-          ],
-        ),
-      ),
+                  subtitle: Text(
+                    '${order.productType} · ${_shortDateTime(order.createdAt)}',
+                  ),
+                  trailing: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('¥${(order.amountCents / 100).toStringAsFixed(2)}'),
+                      StatusTag(order.status),
+                    ],
+                  ),
+                ),
+            ],
     );
   }
 
-  Widget _compactIconAction(
-    IconData icon,
-    String tooltip,
-    VoidCallback onPressed, {
-    bool danger = false,
-  }) {
-    return IconButton(
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-      padding: EdgeInsets.zero,
-      tooltip: tooltip,
-      onPressed: onPressed,
-      color: danger ? const Color(0xFFE11D48) : inkColor,
-      icon: Icon(icon, size: 19),
-    );
-  }
-
-  String _vipStatusLabel(String value) {
-    return switch (value.toUpperCase()) {
-      'ACTIVE' => '生效中',
-      'EXPIRED' => '已过期',
-      'NONE' => '未开通',
-      '' => '-',
-      _ => value,
-    };
-  }
-
-  void _showTestSmsDetail(BackendTestUserItem user) {
-    final sms = user.latestSms;
-    if (sms == null || !_hasLatestDebugCode(user)) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('该测试用户暂无本地验证码')));
-      return;
-    }
-    showRightDrawer<void>(
-      context,
-      width: 560,
-      child: DrawerScaffold(
-        title: '最新验证码',
-        subtitle: user.phone,
-        footer: Row(
+  Widget _points(BackendUserDetail value) {
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        Row(
           children: [
             Expanded(
-              child: OutlinedButton(
-                onPressed: () => _copy(user.phone),
-                child: const Text('复制手机号'),
+              child: _MiniMetric(
+                label: '可用积分',
+                value: '${value.points.availablePoints}',
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
-              child: FilledButton(
-                onPressed: () => _copy(sms.debugCode!.trim()),
-                child: const Text('复制验证码'),
+              child: _MiniMetric(
+                label: '冻结积分',
+                value: '${value.points.frozenPoints}',
               ),
             ),
           ],
         ),
+        const SizedBox(height: 14),
+        if (ledgers.isEmpty)
+          const EmptyState(label: '暂无积分流水')
+        else
+          for (final item in ledgers)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: softBlue,
+                child: Icon(
+                  item.direction.toUpperCase().contains('IN')
+                      ? Icons.add
+                      : Icons.remove,
+                  color: primaryBlue,
+                ),
+              ),
+              title: Text(item.reason ?? item.operation),
+              subtitle: Text(_shortDateTime(item.createdAt)),
+              trailing: Text(
+                '${item.direction.toUpperCase().contains('IN') ? '+' : '-'}${item.amount}',
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ),
+      ],
+    );
+  }
+
+  Widget _invite(BackendUserDetail value) {
+    final relation = value.inviteRelation;
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        _DrawerSection(
+          title: '邀请关系',
+          children: [
+            DetailRow(
+              '直接邀请人',
+              relation?.directInviter?.nickname ??
+                  relation?.directInviter?.phone ??
+                  '- ',
+            ),
+            DetailRow(
+              '间接邀请人',
+              relation?.indirectInviter?.nickname ??
+                  relation?.indirectInviter?.phone ??
+                  '-',
+            ),
+            DetailRow(
+              '二级邀请',
+              relation?.secondLevelEnabled == true ? '已开启' : '未开启',
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _feedback(BackendUserDetail value) {
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: value.recentFeedbacks.isEmpty
+          ? [const EmptyState(label: '暂无用户反馈')]
+          : [
+              for (final item in value.recentFeedbacks)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    item.content,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    '${item.type} · ${_shortDateTime(item.createdAt)}',
+                  ),
+                  trailing: StatusTag(item.status),
+                ),
+            ],
+    );
+  }
+}
+
+class _DrawerSection extends StatelessWidget {
+  const _DrawerSection({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        border: Border.all(color: lineColor),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DetailSection(
-            title: '测试账号',
-            children: [
-              DetailRow('用户ID:', user.id),
-              DetailRow('手机号:', user.phone),
-              DetailRow('昵称:', user.nickname),
-              DetailRow('邀请码:', _blankAsDash(user.inviteCode)),
-            ],
-          ),
-          DetailSection(
-            title: '验证码',
-            children: [
-              DetailRow('验证码:', sms.debugCode!.trim()),
-              DetailRow('发送渠道:', smsProviderLabel(sms.provider)),
-              DetailRow('状态:', smsStatusLabel(sms.status)),
-              DetailRow('过期时间:', formatDate(sms.expiresAt)),
-              DetailRow('验证时间:', formatDate(sms.verifiedAt)),
-              DetailRow('创建时间:', formatDate(sms.createdAt)),
-            ],
-          ),
-          DetailSection(
-            title: '请求信息',
-            children: [
-              DetailRow('请求IP:', _blankAsDash(sms.requestIp)),
-              DetailRow('设备ID:', _blankAsDash(sms.deviceId)),
-            ],
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+          const Divider(height: 18),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniMetric extends StatelessWidget {
+  const _MiniMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: softBlue,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: mutedText)),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
           ),
         ],
       ),
     );
   }
+}
 
-  Future<void> _showTestUserDetail(BackendTestUserItem testUser) async {
-    final detail = await widget.repository.loadUserDetail(
-      testUser.id,
-      fallbackTestUser: testUser,
-    );
-    if (!mounted) {
-      return;
-    }
-    if (detail == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('测试用户详情加载失败')));
-      return;
-    }
-    _showDetail(detail, testUser: testUser, showFullPhone: true);
-  }
-
-  Future<void> _deleteUser(AdminUser user) async {
-    final reason = await askReason(
-      context,
-      title: '确认删除用户',
-      message:
-          '用户ID：${user.id}\n手机号：${maskPhone(user.phone)}\n昵称：${user.nickname}\n此操作会将账号状态变为“已删除”。',
-      confirmLabel: '确认删除',
-      danger: true,
-    );
-    if (reason == null) {
-      return;
-    }
-    widget.repository.deleteUser(user, reason);
-    setState(() {});
-  }
-
-  Future<void> _disableUser(AdminUser user) async {
-    final reason = await askReason(
-      context,
-      title: '禁用用户',
-      message: '禁用后该用户无法继续登录。',
-      confirmLabel: '确认禁用',
-      danger: true,
-    );
-    if (reason == null) {
-      return;
-    }
-    widget.repository.disableUser(user, reason);
-    setState(() {});
-  }
-
-  void _showDetail(
-    AdminUser user, {
-    BackendTestUserItem? testUser,
-    bool showFullPhone = false,
-  }) {
-    showRightDrawer<void>(
-      context,
-      width: 560,
-      child: DrawerScaffold(
-        title: '用户详情',
-        subtitle: '查看用户的详细信息',
-        children: [
-          DetailSection(
-            title: '基础信息',
+Future<(String, int?, String)?> _pointDialog(BuildContext context) {
+  String mode = 'INCREASE';
+  final amount = TextEditingController();
+  final reason = TextEditingController();
+  return showDialog<(String, int?, String)>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const Text('调整积分'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              DetailRow('用户ID:', user.id),
-              DetailRow(
-                '手机号:',
-                showFullPhone ? user.phone : maskPhone(user.phone),
+              DropdownButtonFormField<String>(
+                initialValue: mode,
+                decoration: const InputDecoration(labelText: '调整方式'),
+                items: const [
+                  DropdownMenuItem(value: 'INCREASE', child: Text('增加')),
+                  DropdownMenuItem(value: 'DECREASE', child: Text('减少')),
+                  DropdownMenuItem(value: 'SET', child: Text('设为')),
+                  DropdownMenuItem(value: 'CLEAR', child: Text('清零')),
+                ],
+                onChanged: (value) =>
+                    setState(() => mode = value ?? 'INCREASE'),
               ),
-              DetailRow('昵称:', user.nickname),
-              DetailRow(
-                '账号状态:',
-                userStatusLabel(user.status),
-                valueWidget: StatusTag(userStatusLabel(user.status)),
+              const SizedBox(height: 12),
+              if (mode != 'CLEAR')
+                TextField(
+                  controller: amount,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: '积分数量'),
+                ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reason,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: '操作原因'),
               ),
             ],
           ),
-          DetailSection(
-            title: '会员信息',
-            trailing: Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton(onPressed: () {}, child: const Text('查看会员记录')),
-                FilledButton(onPressed: () {}, child: const Text('调整会员状态')),
-              ],
-            ),
-            children: [
-              DetailRow(
-                '会员状态:',
-                memberStatusLabel(user.memberStatus),
-                valueWidget: StatusTag(memberStatusLabel(user.memberStatus)),
-              ),
-              DetailRow('会员套餐:', user.memberPackage),
-              DetailRow('到期时间:', formatShortDate(user.memberEndAt)),
-            ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
           ),
-          DetailSection(
-            title: '积分信息',
-            children: [DetailRow('当前积分:', '${user.points}')],
-          ),
-          DetailSection(
-            title: '订单信息',
-            children: [
-              DetailRow('订单数:', '${user.orderCount}'),
-              DetailRow('订单金额:', moneyFromCents(user.orderAmountCents)),
-            ],
-          ),
-          DetailSection(
-            title: '登录信息',
-            children: [
-              DetailRow('最后登录:', formatDate(user.lastLoginAt)),
-              DetailRow('登录IP:', user.loginIp),
-            ],
-          ),
-          DetailSection(
-            title: '邀请关系',
-            children: [
-              DetailRow(
-                '直接邀请人:',
-                _inviteUserLabel(user.inviteRelation?.directInviter),
-              ),
-              DetailRow(
-                '二级代理:',
-                user.inviteRelation?.secondLevelEnabled == true ? '已开启' : '未开启',
-                valueWidget: StatusTag(
-                  user.inviteRelation?.secondLevelEnabled == true
-                      ? '已开启'
-                      : '未开启',
-                ),
-              ),
-              if (user.inviteRelation?.secondLevelEnabled == true)
-                DetailRow(
-                  '间接邀请人:',
-                  _inviteUserLabel(user.inviteRelation?.indirectInviter),
-                ),
-            ],
-          ),
-          if (testUser != null)
-            DetailSection(
-              title: '测试信息',
-              children: [
-                DetailRow('邀请码:', _blankAsDash(testUser.inviteCode)),
-                DetailRow('最新验证码:', _latestDebugCode(testUser)),
-                DetailRow(
-                  '验证码渠道:',
-                  testUser.latestSms == null
-                      ? '-'
-                      : smsProviderLabel(testUser.latestSms!.provider),
-                ),
-              ],
-            ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
-              border: Border.all(color: const Color(0xFFFECACA)),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  '危险操作区',
-                  style: TextStyle(
-                    color: Color(0xFFB91C1C),
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        _disableUser(user);
-                      },
-                      child: const Text('禁用用户'),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFE11D48),
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        _deleteUser(user);
-                      },
-                      child: const Text('删除用户'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          FilledButton(
+            onPressed: () {
+              final parsed = mode == 'CLEAR'
+                  ? null
+                  : int.tryParse(amount.text.trim());
+              if ((mode != 'CLEAR' && (parsed == null || parsed < 0)) ||
+                  reason.text.trim().isEmpty) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('请填写合法积分数量和操作原因')));
+                return;
+              }
+              Navigator.of(context).pop((mode, parsed, reason.text.trim()));
+            },
+            child: const Text('确认调整'),
           ),
         ],
       ),
-    );
-  }
+    ),
+  ).whenComplete(() {
+    amount.dispose();
+    reason.dispose();
+  });
+}
 
-  String _inviteUserLabel(BackendInviteUserSummary? user) {
-    if (user == null || user.userId.isEmpty) {
-      return '-';
-    }
-    final nickname = _blankAsDash(user.nickname);
-    final phone = _blankAsDash(user.phone);
-    return '$nickname / $phone / ID ${user.userId}';
-  }
+String _statusLabel(String value) => switch (value.toUpperCase()) {
+  'ACTIVE' => '正常',
+  'FROZEN' => '已冻结',
+  'DELETED' => '已删除',
+  _ => value.isEmpty ? '-' : value,
+};
+
+String _membershipLabel(String value) => switch (value.toUpperCase()) {
+  'ACTIVE' => '会员生效中',
+  'EXPIRED' => '已过期',
+  'NONE' => '非会员',
+  _ => value.isEmpty ? '-' : value,
+};
+
+String _shortDateTime(String? value) {
+  if (value == null || value.trim().isEmpty) return '-';
+  return value.replaceFirst('T', ' ').split('.').first;
+}
+
+String _day(DateTime value) {
+  String two(int input) => input.toString().padLeft(2, '0');
+  return '${value.year}-${two(value.month)}-${two(value.day)}';
 }

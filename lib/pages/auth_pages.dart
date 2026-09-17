@@ -8,12 +8,13 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.initialBaseUrl,
+    required this.apiBaseUrlLocked,
     required this.onLogin,
-    required this.onDemo,
     this.initialError,
   });
 
   final String initialBaseUrl;
+  final bool apiBaseUrlLocked;
   final String? initialError;
   final Future<void> Function({
     required String baseUrl,
@@ -21,8 +22,6 @@ class LoginScreen extends StatefulWidget {
     required String password,
   })
   onLogin;
-  final void Function({required String baseUrl, required String username})
-  onDemo;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -121,9 +120,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 28),
                   TextField(
                     controller: _baseUrlController,
-                    decoration: const InputDecoration(
+                    readOnly: widget.apiBaseUrlLocked,
+                    decoration: InputDecoration(
                       labelText: '后端地址',
-                      prefixIcon: Icon(Icons.link),
+                      prefixIcon: const Icon(Icons.link),
+                      suffixIcon: widget.apiBaseUrlLocked
+                          ? const Tooltip(
+                              message: '正式环境已锁定同源服务地址',
+                              child: Icon(Icons.lock_outline),
+                            )
+                          : null,
+                      helperText: widget.apiBaseUrlLocked
+                          ? '正式环境由发布配置统一管理'
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -167,17 +176,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           )
                         : const Icon(Icons.login),
                     label: const Text('登录'),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: _loading
-                        ? null
-                        : () => widget.onDemo(
-                            baseUrl: _baseUrlController.text.trim(),
-                            username: _usernameController.text.trim(),
-                          ),
-                    icon: const Icon(Icons.space_dashboard_outlined),
-                    label: const Text('进入演示后台'),
                   ),
                 ],
               ),
