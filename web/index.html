@@ -297,6 +297,19 @@
       box-shadow: 0 12px 30px rgba(2, 12, 43, 0.2);
     }
 
+    .button-store-outline {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 12px 30px rgba(2, 12, 43, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    .button-store-outline:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.78);
+    }
+
     .text-link {
       min-height: 46px;
       display: inline-flex;
@@ -874,6 +887,17 @@
       align-items: center;
     }
 
+    .store-button {
+      min-width: 210px;
+    }
+
+    .store-button::after {
+      content: "↗";
+      margin-left: 2px;
+      font-size: 13px;
+      opacity: 0.72;
+    }
+
     .support-note {
       scroll-margin-top: calc(var(--header-height) + 20px);
       margin-top: 28px;
@@ -936,11 +960,29 @@
       font-size: 12px;
     }
 
+    .footer-navigation {
+      display: grid;
+      justify-items: end;
+      gap: 10px;
+    }
+
+    .footer-app-group {
+      text-align: right;
+    }
+
+    .footer-app-title {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
     .footer-links {
       display: flex;
       justify-content: flex-end;
       flex-wrap: wrap;
-      gap: 12px 22px;
+      gap: 6px 18px;
       color: #4f5c79;
       font-size: 13px;
     }
@@ -955,6 +997,14 @@
       color: var(--indigo-deep);
       text-decoration: underline;
       text-underline-offset: 3px;
+    }
+
+    .footer-global-links {
+      font-size: 13px;
+    }
+
+    .footer-global-links a {
+      color: #4f5c79;
     }
 
     .footer-record {
@@ -1122,6 +1172,14 @@
 
       .footer-links {
         justify-content: flex-start;
+      }
+
+      .footer-navigation {
+        justify-items: start;
+      }
+
+      .footer-app-group {
+        text-align: left;
       }
     }
 
@@ -1383,7 +1441,7 @@
         <a href="#experience" data-i18n="navExperience">练习体验</a>
         <a href="#faq" data-i18n="navFaq">常见问题</a>
         <button class="language-toggle" type="button" data-language-toggle aria-label="Switch to English">EN</button>
-        <a class="button button-primary" href="#support" data-i18n="downloadApp">下载 App</a>
+        <a class="button button-primary" href="#download" data-i18n="downloadApp">下载 App</a>
       </div>
 
       <details class="mobile-menu">
@@ -1393,7 +1451,7 @@
           <a href="#method" data-i18n="navMethod">练习方法</a>
           <a href="#experience" data-i18n="navExperience">练习体验</a>
           <a href="#faq" data-i18n="navFaq">常见问题</a>
-          <a href="#support" data-i18n="downloadApp">下载 App</a>
+          <a href="#download" data-i18n="downloadApp">下载 App</a>
           <button class="language-toggle" type="button" data-language-toggle aria-label="Switch to English">EN</button>
         </div>
       </details>
@@ -1411,7 +1469,7 @@
           </h1>
           <p class="section-lead" data-i18n="heroLead">从识谱到演奏，把眼前的音符变成指尖的旋律。</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#support" data-i18n="downloadApp">下载 App</a>
+            <a class="button button-primary" href="#download" data-i18n="downloadApp">下载 App</a>
             <a class="text-link" href="#features"><span data-i18n="explorePractice">探索练习</span> <span aria-hidden="true">→</span></a>
           </div>
           <div class="hero-tags" aria-label="核心功能" data-i18n-aria="coreFeatures">
@@ -1664,10 +1722,27 @@
         <div class="download-copy">
           <h2 class="section-title" id="download-title" data-i18n="downloadTitle">下一段旋律，从这里开始。</h2>
           <p class="section-lead" data-i18n="downloadLead">打开钢琴视奏，开始今天的练习。</p>
-          <div class="download-actions"><a class="button button-secondary" href="#support" data-i18n="downloadApp">下载 App</a></div>
+          <div class="download-actions" aria-label="应用下载" data-i18n-aria="storeDownloadOptions">
+            <a
+              class="button button-secondary store-button"
+              href="https://apps.apple.com/us/app/piano-sight-reading-notes/id6761509231"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="downloadIos"
+              data-i18n-aria="downloadIosAria"
+            >App Store 下载</a>
+            <a
+              class="button button-store-outline store-button"
+              href="https://play.google.com/store/apps/details?id=com.soul.solfeggio"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="downloadAndroid"
+              data-i18n-aria="downloadAndroidAria"
+            >Google Play 下载</a>
+          </div>
           <div class="support-note" id="support">
-            <strong data-i18n="supportTitle">App 下载入口正在准备中。</strong><br>
-            <span data-i18n="supportLead">如需抢先体验或获得支持，请联系</span> <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a><span data-i18n="period">。</span>
+            <strong data-i18n="supportTitle">已在 App Store 与 Google Play 上线。</strong><br>
+            <span data-i18n="supportLead">下载或使用中如需帮助，请联系</span> <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a><span data-i18n="period">。</span>
           </div>
         </div>
       </div>
@@ -1679,16 +1754,25 @@
       <div class="footer-brand">
         <img src="images/landing/brand-mark.webp" alt="" width="44" height="44">
         <div>
-          <strong data-i18n="footerBrand">Lumen Labs · 钢琴视奏</strong>
-          <span>lumen-labs.app</span>
+          <strong data-i18n="footerBrand">Lumen Labs</strong>
+          <span>lumentrain.com</span>
         </div>
       </div>
 
-      <nav class="footer-links" aria-label="页脚链接" data-i18n-aria="footerNavigation">
-        <a href="https://lumen-labs.app/piano-sight-reading/global/privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="privacyPolicy">隐私政策</a>
-        <a href="https://lumen-labs.app/piano-sight-reading/global/terms.html" target="_blank" rel="noopener noreferrer" data-i18n="termsOfUse">用户协议</a>
-        <a href="mailto:support@lumen-labs.app" data-i18n="contactSupport">联系支持</a>
-      </nav>
+      <div class="footer-navigation">
+        <section class="footer-app-group" aria-labelledby="footer-piano-sight-reading-title">
+          <strong class="footer-app-title" id="footer-piano-sight-reading-title" data-i18n="footerAppTitle">钢琴视奏</strong>
+          <nav class="footer-links" aria-label="钢琴视奏法律链接" data-i18n-aria="footerAppNavigation">
+            <a href="/piano-sight-reading/legal/terms/" data-legal-link data-i18n="termsOfUse">用户协议</a>
+            <a href="/piano-sight-reading/legal/privacy/" data-legal-link data-i18n="privacyPolicy">隐私政策</a>
+            <a href="/piano-sight-reading/legal/membership/" data-legal-link data-i18n="membershipAgreement">会员协议</a>
+            <a href="/piano-sight-reading/legal/account-deletion/" data-legal-link data-i18n="accountDeletion">账号注销</a>
+          </nav>
+        </section>
+        <nav class="footer-global-links" aria-label="Lumen Labs 支持" data-i18n-aria="footerGlobalNavigation">
+          <a href="mailto:support@lumen-labs.app" data-i18n="contactSupport">联系支持</a>
+        </nav>
+      </div>
 
       <div class="footer-record">
         <span data-i18n="copyright">© 2026 Lumen Labs</span>
@@ -1709,6 +1793,8 @@
           siteNavigation: '网站导航',
           mainNavigation: '主要导航',
           footerNavigation: '页脚链接',
+          footerAppNavigation: '钢琴视奏法律链接',
+          footerGlobalNavigation: 'Lumen Labs 支持',
           homeAria: '钢琴视奏首页',
           openMenu: '打开导航菜单',
           menu: '菜单',
@@ -1718,6 +1804,11 @@
           navExperience: '练习体验',
           navFaq: '常见问题',
           downloadApp: '下载 App',
+          storeDownloadOptions: '应用下载',
+          downloadIos: 'App Store 下载',
+          downloadIosAria: '在 App Store 下载钢琴视奏，新窗口打开',
+          downloadAndroid: 'Google Play 下载',
+          downloadAndroidAria: '在 Google Play 下载钢琴视奏，新窗口打开',
           heroEyebrow: '为每一个认真练琴的你',
           heroTitleLine1: '让每一次视奏，',
           heroTitleLine2: '都更从容。',
@@ -1808,12 +1899,15 @@
           faq6Answer: '视奏时可以先保持节拍完成乐句，再回到犹豫或出错的位置慢练。这样既保护音乐的连续感，也能更准确地找到需要加强的地方。',
           downloadTitle: '下一段旋律，从这里开始。',
           downloadLead: '打开钢琴视奏，开始今天的练习。',
-          supportTitle: 'App 下载入口正在准备中。',
-          supportLead: '如需抢先体验或获得支持，请联系',
+          supportTitle: '已在 App Store 与 Google Play 上线。',
+          supportLead: '下载或使用中如需帮助，请联系',
           period: '。',
-          footerBrand: 'Lumen Labs · 钢琴视奏',
+          footerBrand: 'Lumen Labs',
+          footerAppTitle: '钢琴视奏',
           privacyPolicy: '隐私政策',
           termsOfUse: '用户协议',
+          membershipAgreement: '会员协议',
+          accountDeletion: '账号注销',
           contactSupport: '联系支持',
           copyright: '© 2026 Lumen Labs'
         },
@@ -1827,6 +1921,8 @@
           siteNavigation: 'Site navigation',
           mainNavigation: 'Main navigation',
           footerNavigation: 'Footer navigation',
+          footerAppNavigation: 'Piano Sight Reading legal links',
+          footerGlobalNavigation: 'Lumen Labs support',
           homeAria: 'Piano Sight Reading home',
           openMenu: 'Open navigation menu',
           menu: 'Menu',
@@ -1836,6 +1932,11 @@
           navExperience: 'Experience',
           navFaq: 'FAQ',
           downloadApp: 'Download App',
+          storeDownloadOptions: 'App download options',
+          downloadIos: 'Download on the App Store',
+          downloadIosAria: 'Download Piano Sight Reading on the App Store; opens in a new window',
+          downloadAndroid: 'Get it on Google Play',
+          downloadAndroidAria: 'Download Piano Sight Reading on Google Play; opens in a new window',
           heroEyebrow: 'For every focused pianist',
           heroTitleLine1: 'Read every note.',
           heroTitleLine2: 'Play with ease.',
@@ -1926,12 +2027,15 @@
           faq6Answer: 'During sight-reading, keep the pulse and finish the phrase first. Then return to the moment of hesitation and practise it slowly. This protects the flow while showing you exactly what to improve.',
           downloadTitle: 'Your next phrase starts here.',
           downloadLead: 'Open Piano Sight Reading and begin today’s practice.',
-          supportTitle: 'App download links are coming soon.',
-          supportLead: 'For early access or support, email',
+          supportTitle: 'Available now on the App Store and Google Play.',
+          supportLead: 'For help with downloading or using the app, email',
           period: '.',
-          footerBrand: 'Lumen Labs · Piano Sight Reading',
+          footerBrand: 'Lumen Labs',
+          footerAppTitle: 'Piano Sight Reading',
           privacyPolicy: 'Privacy Policy',
           termsOfUse: 'Terms of Use',
+          membershipAgreement: 'Membership Agreement',
+          accountDeletion: 'Account Deletion',
           contactSupport: 'Contact Support',
           copyright: '© 2026 Lumen Labs'
         }
@@ -1988,6 +2092,16 @@
           button.textContent = currentLanguage === 'zh' ? 'EN' : '中';
           button.setAttribute('aria-label', currentLanguage === 'zh' ? 'Switch to English' : '切换到中文');
           button.setAttribute('lang', currentLanguage === 'zh' ? 'en' : 'zh-CN');
+        });
+
+        document.querySelectorAll('[data-legal-link]').forEach(function (link) {
+          try {
+            var url = new URL(link.getAttribute('href'), window.location.origin);
+            url.searchParams.set('lang', currentLanguage);
+            link.setAttribute('href', url.pathname + url.search);
+          } catch (_) {
+            // The base legal URL remains usable when URL is unavailable.
+          }
         });
 
         if (persist) {

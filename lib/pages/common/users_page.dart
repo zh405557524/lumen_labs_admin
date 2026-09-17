@@ -31,6 +31,8 @@ class _UsersPageState extends State<UsersPage>
   bool loading = true;
   bool submitting = false;
 
+  bool get _isSolfeggio => widget.repository.selectedAppCode == 'solfeggio';
+
   @override
   void initState() {
     super.initState();
@@ -146,10 +148,11 @@ class _UsersPageState extends State<UsersPage>
     if (!widget.repository.isSuperAdmin) return;
     final reason = await askReason(
       context,
-      title: '删除用户',
-      message:
-          '用户将进入不可恢复的 DELETED 终态，令牌全部失效；订单、积分、会员和资源记录会保留。目标：${user.phone ?? user.id}',
-      confirmLabel: '确认删除',
+      title: _isSolfeggio ? '发起账号注销' : '删除用户',
+      message: _isSolfeggio
+          ? '账号会立即停止登录并进入 30 天撤销期；到期后将删除练习、曲谱、身份和权益数据，仅最小化保留法定交易记录。目标：${user.phone ?? user.id}'
+          : '用户将进入不可恢复的 DELETED 终态，令牌全部失效；订单、积分、会员和资源记录会保留。目标：${user.phone ?? user.id}',
+      confirmLabel: _isSolfeggio ? '确认发起注销' : '确认删除',
       danger: true,
     );
     if (reason == null || submitting) return;
@@ -163,7 +166,29 @@ class _UsersPageState extends State<UsersPage>
       );
       widget.repository.completeIdempotency(signature);
       await _loadUsers();
-    }, '用户已删除');
+    }, _isSolfeggio ? '注销申请已创建，30 天后执行最终删除' : '用户已删除');
+  }
+
+  Future<void> _cancelDeletion(BackendUserListItem user) async {
+    if (!widget.repository.isSuperAdmin || !_isSolfeggio) return;
+    final reason = await askReason(
+      context,
+      title: '撤销账号注销',
+      message: '撤销后账号恢复正常，但原登录令牌不会恢复，用户必须重新登录。目标：${user.phone ?? user.id}',
+      confirmLabel: '确认撤销',
+    );
+    if (reason == null || submitting) return;
+    final signature = 'user-delete-cancel:${user.id}:$reason';
+    final key = widget.repository.idempotencyKeyFor(signature);
+    await _submit(() async {
+      await widget.repository.api.cancelUserDeletion(
+        userId: user.id,
+        reason: reason,
+        idempotencyKey: key,
+      );
+      widget.repository.completeIdempotency(signature);
+      await _loadUsers();
+    }, '注销申请已撤销，用户需要重新登录');
   }
 
   Future<void> _openDetail(BackendUserListItem user) async {
@@ -283,6 +308,10 @@ class _UsersPageState extends State<UsersPage>
                       DropdownMenuItem(value: null, child: Text('全部状态')),
                       DropdownMenuItem(value: 'ACTIVE', child: Text('正常')),
                       DropdownMenuItem(value: 'FROZEN', child: Text('已冻结')),
+                      DropdownMenuItem(
+                        value: 'DELETE_REQUESTED',
+                        child: Text('注销处理中'),
+                      ),
                       DropdownMenuItem(value: 'DELETED', child: Text('已删除')),
                     ],
                     onChanged: (value) => setState(() => status = value),
@@ -443,19 +472,36 @@ class _UsersPageState extends State<UsersPage>
                               DataCell(Text(_shortDateTime(user.createdAt))),
                               actionCell([
                                 textAction('查看详情', () => _openDetail(user)),
-                                textAction(
-                                  user.status?.toUpperCase() == 'FROZEN'
-                                      ? '恢复'
-                                      : '冻结',
-                                  submitting
-                                      ? () {}
-                                      : () => _changeStatus(user),
-                                  danger:
-                                      user.status?.toUpperCase() != 'FROZEN',
-                                ),
-                                if (widget.repository.isSuperAdmin)
+                                if ({
+                                  'ACTIVE',
+                                  'FROZEN',
+                                }.contains(user.status?.toUpperCase()))
                                   textAction(
-                                    '删除',
+                                    user.status?.toUpperCase() == 'FROZEN'
+                                        ? '恢复'
+                                        : '冻结',
+                                    submitting
+                                        ? () {}
+                                        : () => _changeStatus(user),
+                                    danger:
+                                        user.status?.toUpperCase() != 'FROZEN',
+                                  ),
+                                if (widget.repository.isSuperAdmin &&
+                                    _isSolfeggio &&
+                                    user.status?.toUpperCase() ==
+                                        'DELETE_REQUESTED')
+                                  textAction(
+                                    '撤销注销',
+                                    submitting
+                                        ? () {}
+                                        : () => _cancelDeletion(user),
+                                  ),
+                                if (widget.repository.isSuperAdmin &&
+                                    user.status?.toUpperCase() != 'DELETED' &&
+                                    user.status?.toUpperCase() !=
+                                        'DELETE_REQUESTED')
+                                  textAction(
+                                    _isSolfeggio ? '发起注销' : '删除',
                                     submitting
                                         ? () {}
                                         : () => _deleteUser(user),
@@ -693,6 +739,8 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
   bool loading = true;
   bool submitting = false;
 
+  bool get _isSolfeggio => widget.repository.selectedAppCode == 'solfeggio';
+
   @override
   void initState() {
     super.initState();
@@ -792,9 +840,68 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
     }
   }
 
+  Future<void> _changeDeletion({required bool cancel}) async {
+    if (!widget.repository.isSuperAdmin || !_isSolfeggio) return;
+    final reason = await askReason(
+      context,
+      title: cancel ? '撤销账号注销' : '发起账号注销',
+      message: cancel
+          ? '撤销后账号恢复正常，但原登录令牌不会恢复，用户必须重新登录。'
+          : '账号会立即停止登录并进入 30 天撤销期；到期后执行最终删除。',
+      confirmLabel: cancel ? '确认撤销' : '确认发起注销',
+      danger: !cancel,
+    );
+    if (reason == null || submitting) return;
+    final signature = cancel
+        ? 'drawer-user-delete-cancel:${widget.user.id}:$reason'
+        : 'drawer-user-delete:${widget.user.id}:$reason';
+    setState(() => submitting = true);
+    try {
+      final key = widget.repository.idempotencyKeyFor(signature);
+      if (cancel) {
+        await widget.repository.api.cancelUserDeletion(
+          userId: widget.user.id,
+          reason: reason,
+          idempotencyKey: key,
+        );
+      } else {
+        await widget.repository.api.deleteUser(
+          userId: widget.user.id,
+          reason: reason,
+          idempotencyKey: key,
+        );
+      }
+      widget.repository.completeIdempotency(signature);
+      await _load();
+      widget.onChanged();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(cancel ? '注销申请已撤销，用户需要重新登录' : '注销申请已创建，30 天后执行最终删除'),
+          ),
+        );
+      }
+    } catch (value) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(readableError(value))));
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final value = detail;
+    final accountStatus = (value?.account.status ?? widget.user.status ?? '')
+        .toUpperCase();
+    final canOperateActiveAccount = {
+      'ACTIVE',
+      'FROZEN',
+    }.contains(accountStatus);
+    final deletionRequested = accountStatus == 'DELETE_REQUESTED';
     return DefaultTabController(
       length: 5,
       child: Column(
@@ -921,17 +1028,36 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
                   child: const Text('取消'),
                 ),
                 const Spacer(),
-                OutlinedButton(
-                  onPressed: submitting ? null : _adjustPoints,
-                  child: const Text('调整积分'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: submitting ? null : _toggleFrozen,
-                  child: Text(
-                    value?.account.status?.toUpperCase() == 'FROZEN'
-                        ? '恢复用户'
-                        : '冻结用户',
+                Flexible(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton(
+                        onPressed: submitting || !canOperateActiveAccount
+                            ? null
+                            : _adjustPoints,
+                        child: const Text('调整积分'),
+                      ),
+                      if (canOperateActiveAccount)
+                        FilledButton(
+                          onPressed: submitting ? null : _toggleFrozen,
+                          child: Text(
+                            accountStatus == 'FROZEN' ? '恢复用户' : '冻结用户',
+                          ),
+                        ),
+                      if (_isSolfeggio &&
+                          widget.repository.isSuperAdmin &&
+                          (canOperateActiveAccount || deletionRequested))
+                        OutlinedButton(
+                          onPressed: submitting
+                              ? null
+                              : () =>
+                                    _changeDeletion(cancel: deletionRequested),
+                          child: Text(deletionRequested ? '撤销注销' : '发起注销'),
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -977,6 +1103,15 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
             DetailRow('冻结积分', '${value.points.frozenPoints}'),
           ],
         ),
+        if (value.accountDeletion case final deletion?)
+          _DrawerSection(
+            title: '账号注销',
+            children: [
+              DetailRow('任务状态', _deletionStatusLabel(deletion.status)),
+              DetailRow('申请时间', _shortDateTime(deletion.requestedAt)),
+              DetailRow('删除期限', _shortDateTime(deletion.eraseAfter)),
+            ],
+          ),
       ],
     );
   }
@@ -1243,7 +1378,18 @@ Future<(String, int?, String)?> _pointDialog(BuildContext context) {
 String _statusLabel(String value) => switch (value.toUpperCase()) {
   'ACTIVE' => '正常',
   'FROZEN' => '已冻结',
+  'DELETE_REQUESTED' => '注销处理中',
   'DELETED' => '已删除',
+  _ => value.isEmpty ? '-' : value,
+};
+
+String _deletionStatusLabel(String value) => switch (value.toUpperCase()) {
+  'PENDING' => '等待删除',
+  'PROCESSING' => '删除处理中',
+  'RETRYING' => '等待重试',
+  'CANCELLED' => '已撤销',
+  'COMPLETED' => '已完成',
+  'FAILED' => '处理失败',
   _ => value.isEmpty ? '-' : value,
 };
 

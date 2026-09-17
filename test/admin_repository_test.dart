@@ -124,7 +124,7 @@ void main() {
       expect(result.hasMore, isTrue);
     });
 
-    test('用户 360 详情解析 profile 与最近反馈', () {
+    test('用户 360 详情解析 profile、最近反馈与注销状态', () {
       final detail = BackendUserDetail.fromJson({
         'account': {'id': 'U-1', 'appCode': 'solfeggio'},
         'profile': {'nickname': '晨曦的琴声', 'inviteCode': 'PIANO'},
@@ -140,11 +140,18 @@ void main() {
             'status': 'PENDING',
           },
         ],
+        'accountDeletion': {
+          'status': 'PENDING',
+          'requestedAt': '2026-09-17T08:00:00',
+          'eraseAfter': '2026-10-17T08:00:00',
+        },
       });
 
       expect(detail.profile.nickname, '晨曦的琴声');
       expect(detail.profile.inviteCode, 'PIANO');
       expect(detail.recentFeedbacks.single.content, '拍子高亮错位');
+      expect(detail.accountDeletion?.status, 'PENDING');
+      expect(detail.accountDeletion?.eraseAfter, '2026-10-17T08:00:00');
     });
 
     test('谱面 JSON 往返保留未知顶层字段', () {
@@ -369,6 +376,30 @@ void main() {
         status: 'FROZEN',
         reason: '风控复核',
         idempotencyKey: 'retry-key',
+      );
+    });
+
+    test('撤销注销请求携带原因与幂等键', () async {
+      final adapter = _StubAdapter((request, _) async {
+        expect(request.method, 'POST');
+        expect(request.path, '/api/admin/users/U-1/delete-request/cancel');
+        expect(request.headers['X-App-Code'], 'solfeggio');
+        expect(request.headers['Authorization'], 'Bearer token');
+        expect(request.headers['Idempotency-Key'], 'cancel-key');
+        expect((request.data as Map<String, Object?>)['reason'], '用户核验后申请恢复');
+        return _response(200, {'code': 200, 'data': null});
+      });
+      final api = ApiClient(
+        baseUrl: 'http://localhost',
+        token: 'token',
+        appCode: 'solfeggio',
+        httpClientAdapter: adapter,
+      );
+
+      await api.cancelUserDeletion(
+        userId: 'U-1',
+        reason: '用户核验后申请恢复',
+        idempotencyKey: 'cancel-key',
       );
     });
 

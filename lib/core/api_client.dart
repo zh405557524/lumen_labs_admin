@@ -153,6 +153,20 @@ class ApiClient {
     );
   }
 
+  /// 撤销尚未到期的 Solfeggio 账号注销申请。
+  Future<void> cancelUserDeletion({
+    required String userId,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    await _request(
+      'POST',
+      '/api/admin/users/$userId/delete-request/cancel',
+      data: {'reason': reason},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+  }
+
   Future<AdminReviewAccount> reviewAccount() async {
     final data = await _request('GET', '/api/admin/review-account');
     return AdminReviewAccount.fromJson(asMap(data));

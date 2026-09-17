@@ -381,6 +381,7 @@ class BackendUserDetail {
     required this.recentOrders,
     required this.recentFeedbacks,
     this.inviteRelation,
+    this.accountDeletion,
   });
 
   final BackendAccount account;
@@ -391,9 +392,11 @@ class BackendUserDetail {
   final List<BackendOrder> recentOrders;
   final List<BackendUserFeedback> recentFeedbacks;
   final BackendInviteRelationInfo? inviteRelation;
+  final BackendAccountDeletion? accountDeletion;
 
   factory BackendUserDetail.fromJson(Map<String, dynamic> json) {
     final inviteRelationJson = json['inviteRelation'];
+    final accountDeletionJson = json['accountDeletion'];
     return BackendUserDetail(
       account: BackendAccount.fromJson(asMap(json['account'])),
       profile: BackendUserProfile.fromJson(asMap(json['profile'])),
@@ -409,6 +412,29 @@ class BackendUserDetail {
       inviteRelation: inviteRelationJson == null
           ? null
           : BackendInviteRelationInfo.fromJson(asMap(inviteRelationJson)),
+      accountDeletion: accountDeletionJson == null
+          ? null
+          : BackendAccountDeletion.fromJson(asMap(accountDeletionJson)),
+    );
+  }
+}
+
+class BackendAccountDeletion {
+  const BackendAccountDeletion({
+    required this.status,
+    this.requestedAt,
+    this.eraseAfter,
+  });
+
+  final String status;
+  final String? requestedAt;
+  final String? eraseAfter;
+
+  factory BackendAccountDeletion.fromJson(Map<String, dynamic> json) {
+    return BackendAccountDeletion(
+      status: '${json['status'] ?? ''}',
+      requestedAt: json['requestedAt']?.toString(),
+      eraseAfter: json['eraseAfter']?.toString(),
     );
   }
 }
