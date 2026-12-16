@@ -24,7 +24,17 @@ test/
 - `web/`：Flutter Web 运行入口和静态 Web 资源。
 - `test/`：单元测试、Widget 测试和关键流程测试。
 
+钢琴音色管理由 `lib/pages/app/solfeggio/soundfont_panel.dart` 承载页面交互，
+`lib/core/soundfont_upload.dart` 条件导出 `soundfont_upload_web.dart`（浏览器原生
+`File/Blob + XMLHttpRequest` 直传私有 OSS）或 VM 测试用 `soundfont_upload_stub.dart`，
+模型位于 `lib/models/piano_soundfont_models.dart`，接口仍统一经过 `ApiClient -> AdminRepository`。
+
 ## 新增模块规则
+
+用户运营“审核账号”页的全用户 Apple 沙盒开关由
+`lib/pages/common/apple_sandbox_access_panel.dart` 承载，调用链为
+`AdminRepository -> ApiClient -> /api/admin/review-account/sandbox-all-users`，
+模型为 `AdminReviewSandboxAccess`；开关仅在 Solfeggio 显示，保存状态与当前实际放行状态分别展示。
 
 - 新增后台业务页面时，优先放在 `lib/pages/{feature}_page.dart`，除非现有代码已经拆成目录。
 - 新增跨页面复用的 API 调用时，放在 `lib/data/admin_repository.dart` 或同层 repository 文件。

@@ -1633,6 +1633,8 @@ class SolfeggioAdminSong {
     required this.difficulty,
     required this.level,
     required this.requiredLevel,
+    this.requiredChordStage = 0,
+    this.accessTier = 'MEMBER',
     required this.coverUrl,
     required this.copyrightStatus,
     required this.copyrightSource,
@@ -1647,7 +1649,11 @@ class SolfeggioAdminSong {
   final String composer;
   final String difficulty;
   final int level;
+
+  /// 固定权限配置返回的只读门槛，不提交到曲目编辑接口。
   final int requiredLevel;
+  final int requiredChordStage;
+  final String accessTier;
   final String coverUrl;
   final String copyrightStatus;
   final String copyrightSource;
@@ -1666,6 +1672,8 @@ class SolfeggioAdminSong {
       difficulty: '${json['difficulty'] ?? 'EASY'}',
       level: (json['level'] as num?)?.toInt() ?? 1,
       requiredLevel: (json['requiredLevel'] as num?)?.toInt() ?? 0,
+      requiredChordStage: (json['requiredChordStage'] as num?)?.toInt() ?? 0,
+      accessTier: '${json['accessTier'] ?? 'MEMBER'}',
       coverUrl: '${json['coverUrl'] ?? ''}',
       copyrightStatus: '${json['copyrightStatus'] ?? 'PUBLIC_DOMAIN'}',
       copyrightSource: '${json['copyrightSource'] ?? ''}',
@@ -1683,7 +1691,6 @@ class SolfeggioAdminSong {
       if (composer.trim().isNotEmpty) 'composer': composer.trim(),
       'difficulty': difficulty.trim().isEmpty ? 'EASY' : difficulty.trim(),
       'level': level,
-      'requiredLevel': requiredLevel,
       if (coverUrl.trim().isNotEmpty) 'coverUrl': coverUrl.trim(),
       'copyrightStatus': copyrightStatus.trim().isEmpty
           ? 'PUBLIC_DOMAIN'
@@ -1703,6 +1710,8 @@ class SolfeggioAdminSong {
       difficulty: difficulty,
       level: level,
       requiredLevel: requiredLevel,
+      requiredChordStage: requiredChordStage,
+      accessTier: accessTier,
       coverUrl: coverUrl,
       copyrightStatus: copyrightStatus,
       copyrightSource: copyrightSource,
@@ -2900,6 +2909,26 @@ class AdminResourceRecord {
       updatedAt: _adminDate(json['updatedAt']),
     );
   }
+}
+
+/// 保存的全用户开关和受沙盒总开关约束的实际放行状态。
+class AdminReviewSandboxAccess {
+  const AdminReviewSandboxAccess({
+    required this.supported,
+    required this.enabled,
+    required this.sandboxPayAllowed,
+  });
+
+  final bool supported;
+  final bool enabled;
+  final bool sandboxPayAllowed;
+
+  factory AdminReviewSandboxAccess.fromJson(Map<String, dynamic> json) =>
+      AdminReviewSandboxAccess(
+        supported: json['supported'] == true,
+        enabled: json['enabled'] == true,
+        sandboxPayAllowed: json['sandboxPayAllowed'] == true,
+      );
 }
 
 class AdminReviewAccount {

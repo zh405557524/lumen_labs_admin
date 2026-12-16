@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/admin_models.dart';
+import '../models/piano_soundfont_models.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.code, this.statusCode});
@@ -170,6 +171,26 @@ class ApiClient {
   Future<AdminReviewAccount> reviewAccount() async {
     final data = await _request('GET', '/api/admin/review-account');
     return AdminReviewAccount.fromJson(asMap(data));
+  }
+
+  Future<AdminReviewSandboxAccess> reviewSandboxAllUsers() async {
+    final data = await _request(
+      'GET',
+      '/api/admin/review-account/sandbox-all-users',
+    );
+    return AdminReviewSandboxAccess.fromJson(asMap(data));
+  }
+
+  Future<AdminReviewSandboxAccess> changeReviewSandboxAllUsers({
+    required bool enabled,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'PATCH',
+      '/api/admin/review-account/sandbox-all-users',
+      data: {'enabled': enabled, 'reason': reason},
+    );
+    return AdminReviewSandboxAccess.fromJson(asMap(data));
   }
 
   Future<AdminReviewAccount> changeReviewFrozen({
@@ -1160,6 +1181,64 @@ class ApiClient {
       '/api/admin/solfeggio/seed/default-catalog',
     );
     return asMap(data);
+  }
+
+  Future<PianoSoundfontUploadTicket> preparePianoSoundfontUpload({
+    required String filename,
+    required String contentType,
+    required int sizeBytes,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/soundfonts/uploads/prepare',
+      data: {
+        'filename': filename,
+        'contentType': contentType,
+        'sizeBytes': sizeBytes,
+      },
+    );
+    return PianoSoundfontUploadTicket.fromJson(asMap(data));
+  }
+
+  Future<PianoSoundfontRelease> completePianoSoundfontUpload(int id) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/soundfonts/$id/upload-complete',
+    );
+    return PianoSoundfontRelease.fromJson(asMap(data));
+  }
+
+  Future<PianoSoundfontRelease> failPianoSoundfontUpload({
+    required int id,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/soundfonts/$id/upload-failed',
+      data: {'reason': reason},
+    );
+    return PianoSoundfontRelease.fromJson(asMap(data));
+  }
+
+  Future<List<PianoSoundfontRelease>> pianoSoundfonts() async {
+    final data = await _request('GET', '/api/admin/solfeggio/soundfonts');
+    return asList(
+      data,
+    ).map((item) => PianoSoundfontRelease.fromJson(asMap(item))).toList();
+  }
+
+  Future<PianoSoundfontRelease> publishPianoSoundfont({
+    required int id,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/soundfonts/$id/publish',
+      data: {'reason': reason},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return PianoSoundfontRelease.fromJson(asMap(data));
   }
 
   Future<Object?> _request(

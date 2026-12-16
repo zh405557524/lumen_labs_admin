@@ -5,6 +5,8 @@ import '../../core/api_client.dart';
 import '../../data/admin_repository.dart';
 import '../../models/admin_models.dart';
 import '../page_helpers.dart';
+import 'apple_sandbox_access_panel.dart';
+import 'membership_action_dialog.dart';
 
 class UsersPage extends StatefulWidget {
   const UsersPage({super.key, required this.repository});
@@ -593,6 +595,14 @@ class _UsersPageState extends State<UsersPage>
           subtitle: '管理 App Store 和 Google Play 审核账号的状态与沙盒能力。',
         ),
         if (error != null) ErrorBanner(message: error!),
+        if (_isSolfeggio)
+          AppleSandboxAccessPanel(
+            key: ValueKey(
+              'sandbox-all-users:${widget.repository.selectedAppCode}',
+            ),
+            repository: widget.repository,
+            sandboxMasterEnabled: account?.reviewSandboxEnabled,
+          ),
         ShellCard(
           title: 'App Store / Google Play 审核账号',
           child: account == null
@@ -793,6 +803,54 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('积分已调整')));
+      }
+    } catch (value) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(readableError(value))));
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  Future<void> _adjustMembership() async {
+    final value = detail;
+    if (value == null || submitting) return;
+    final request = await showDialog<MembershipAction>(
+      context: context,
+      builder: (_) => MembershipActionDialog(
+        member: AdminMembershipRecord(
+          userId: widget.user.id,
+          phoneMasked: value.account.phone ?? value.account.nickname ?? '-',
+          nickname: value.profile.nickname ?? value.account.nickname ?? '-',
+          entitlementCode: value.membership.entitlementCode ?? 'VIP',
+          status: value.membership.status,
+          endAt: DateTime.tryParse(value.membership.endAt ?? ''),
+        ),
+      ),
+    );
+    if (request == null || !mounted || submitting) return;
+    final signature =
+        'membership:${widget.user.id}:${request.action}:'
+        '${request.endAt?.toIso8601String() ?? ''}:${request.reason}';
+    setState(() => submitting = true);
+    try {
+      await widget.repository.api.adjustMembership(
+        userId: widget.user.id,
+        action: request.action,
+        reason: request.reason,
+        endAt: request.endAt,
+        idempotencyKey: widget.repository.idempotencyKeyFor(signature),
+      );
+      widget.repository.completeIdempotency(signature);
+      await _load();
+      widget.onChanged();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('会员权益已更新')));
       }
     } catch (value) {
       if (mounted) {
@@ -1039,6 +1097,15 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
                             ? null
                             : _adjustPoints,
                         child: const Text('调整积分'),
+                      ),
+                      OutlinedButton(
+                        onPressed:
+                            submitting ||
+                                !canOperateActiveAccount ||
+                                value == null
+                            ? null
+                            : _adjustMembership,
+                        child: const Text('调整会员状态'),
                       ),
                       if (canOperateActiveAccount)
                         FilledButton(

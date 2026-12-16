@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../models/admin_models.dart';
+import '../models/piano_soundfont_models.dart';
 
 /// 管理端页面共享的真实数据仓储。
 ///
@@ -26,6 +27,14 @@ class AdminRepository extends ChangeNotifier {
 
   bool get isSuperAdmin => operator == 'admin';
 
+  Future<AdminReviewSandboxAccess> reviewSandboxAllUsers() =>
+      api.reviewSandboxAllUsers();
+
+  Future<AdminReviewSandboxAccess> changeReviewSandboxAllUsers({
+    required bool enabled,
+    required String reason,
+  }) => api.changeReviewSandboxAllUsers(enabled: enabled, reason: reason);
+
   List<AdminAppOption> appOptions = [];
   String? appOptionsError;
   bool appOptionsLoading = false;
@@ -40,6 +49,7 @@ class AdminRepository extends ChangeNotifier {
   Map<int, List<SolfeggioAdminArrangement>> solfeggioArrangements = {};
   String? solfeggioCatalogError;
   bool solfeggioCatalogLoading = false;
+  List<PianoSoundfontRelease> pianoSoundfonts = [];
 
   InviteRulesConfig inviteRules = InviteRulesConfig.defaults;
   List<InviteWithdrawalAdminItem> inviteWithdrawals = [];
@@ -366,6 +376,56 @@ class AdminRepository extends ChangeNotifier {
   Future<Map<String, dynamic>> seedSolfeggioDefaultCatalog() async {
     final result = await api.seedSolfeggioDefaultCatalog();
     await loadSolfeggioSongs(force: true);
+    return result;
+  }
+
+  Future<List<PianoSoundfontRelease>> loadPianoSoundfonts() async {
+    pianoSoundfonts = await api.pianoSoundfonts();
+    notifyListeners();
+    return pianoSoundfonts;
+  }
+
+  Future<PianoSoundfontUploadTicket> preparePianoSoundfontUpload({
+    required String filename,
+    required String contentType,
+    required int sizeBytes,
+  }) => api.preparePianoSoundfontUpload(
+    filename: filename,
+    contentType: contentType,
+    sizeBytes: sizeBytes,
+  );
+
+  Future<PianoSoundfontRelease> completePianoSoundfontUpload(int id) async {
+    final result = await api.completePianoSoundfontUpload(id);
+    await loadPianoSoundfonts();
+    return result;
+  }
+
+  Future<PianoSoundfontRelease> failPianoSoundfontUpload({
+    required int id,
+    required String reason,
+  }) async {
+    final result = await api.failPianoSoundfontUpload(id: id, reason: reason);
+    pianoSoundfonts = [
+      result,
+      ...pianoSoundfonts.where((item) => item.id != result.id),
+    ];
+    notifyListeners();
+    return result;
+  }
+
+  Future<PianoSoundfontRelease> publishPianoSoundfont(
+    PianoSoundfontRelease release, {
+    required String reason,
+  }) async {
+    final signature = 'publish-soundfont:${release.id}';
+    final result = await api.publishPianoSoundfont(
+      id: release.id,
+      reason: reason,
+      idempotencyKey: idempotencyKeyFor(signature),
+    );
+    completeIdempotency(signature);
+    await loadPianoSoundfonts();
     return result;
   }
 
