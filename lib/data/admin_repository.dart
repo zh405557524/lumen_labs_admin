@@ -16,6 +16,7 @@ class AdminRepository extends ChangeNotifier {
     'android_interview',
     'zhixingli',
     'solfeggio',
+    'melodeer',
   };
 
   final ApiClient api;

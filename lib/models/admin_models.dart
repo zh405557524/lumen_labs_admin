@@ -20,6 +20,21 @@ enum AdminSection {
 
   /// 钢琴视奏曲库和谱面管理。
   solfeggioCatalog,
+
+  /// 小鹿写歌：生成任务查询、诊断和人工终止。
+  melodeerTasks,
+
+  /// 小鹿写歌：作品查询和审核。
+  melodeerWorks,
+
+  /// 小鹿写歌：审核开关。
+  melodeerModeration,
+
+  /// 小鹿写歌：创作选项和灵感示例。
+  melodeerOptions,
+
+  /// 小鹿写歌：参数设置（等待时间、并发、帮写次数、保留天数、预警）。
+  melodeerSettings,
   feedback,
   smsDebug,
   versionUpdate,
@@ -1611,6 +1626,7 @@ class AdminAppOption {
       'android_interview' => 'Offer Hunter',
       'zhixingli' => '知行力',
       'solfeggio' => '钢琴视奏',
+      'melodeer' => '小鹿写歌',
       _ => appCode,
     };
   }
