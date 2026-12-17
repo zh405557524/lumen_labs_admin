@@ -5,6 +5,11 @@ import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../data/admin_repository.dart';
 import '../models/admin_models.dart';
+import 'app/melodeer/moderation_page.dart';
+import 'app/melodeer/options_page.dart';
+import 'app/melodeer/settings_page.dart';
+import 'app/melodeer/tasks_page.dart';
+import 'app/melodeer/works_page.dart';
 import 'app/offer_hunter/offer_hunter_page.dart';
 import 'app/solfeggio/catalog_page.dart';
 import 'common/ai_billing_page.dart';
@@ -179,6 +184,17 @@ class _ShellPageState extends State<ShellPage> {
       AdminSection.redeemCodes => RedeemCodesPage(repository: repository),
       AdminSection.invite => InvitePage(repository: repository),
       AdminSection.solfeggioCatalog => SolfeggioCatalogPage(
+        repository: repository,
+      ),
+      AdminSection.melodeerTasks => MelodeerTasksPage(repository: repository),
+      AdminSection.melodeerWorks => MelodeerWorksPage(repository: repository),
+      AdminSection.melodeerModeration => MelodeerModerationPage(
+        repository: repository,
+      ),
+      AdminSection.melodeerOptions => MelodeerOptionsPage(
+        repository: repository,
+      ),
+      AdminSection.melodeerSettings => MelodeerSettingsPage(
         repository: repository,
       ),
       AdminSection.feedback => FeedbackPage(repository: repository),
@@ -750,6 +766,25 @@ const adminNavigationGroups = <AdminNavGroup>[
     ),
     AdminNavItem(AdminSection.solfeggioCatalog, '钢琴视奏曲库', Icons.piano),
   ]),
+  AdminNavGroup('小鹿写歌', [
+    AdminNavItem(AdminSection.melodeerTasks, '任务', Icons.queue_music),
+    AdminNavItem(
+      AdminSection.melodeerWorks,
+      '作品与审核',
+      Icons.library_music_outlined,
+    ),
+    AdminNavItem(
+      AdminSection.melodeerModeration,
+      '审核开关',
+      Icons.verified_user_outlined,
+    ),
+    AdminNavItem(AdminSection.melodeerOptions, '创作选项', Icons.tune),
+    AdminNavItem(
+      AdminSection.melodeerSettings,
+      '参数设置',
+      Icons.settings_suggest_outlined,
+    ),
+  ]),
   AdminNavGroup('运营配置', [
     AdminNavItem(AdminSection.taskCenter, '任务中心', Icons.task_alt),
     AdminNavItem(AdminSection.smsDebug, '验证码调试', Icons.sms_outlined),
@@ -767,8 +802,20 @@ bool isAdminSectionVisibleForAppCode(AdminSection section, String appCode) {
   if (section == AdminSection.solfeggioCatalog) {
     return appCode == 'solfeggio';
   }
+  if (melodeerSections.contains(section)) {
+    return appCode == 'melodeer';
+  }
   return true;
 }
+
+/// 小鹿写歌专属页面，只在当前 App 是小鹿写歌时出现在菜单里。
+const melodeerSections = <AdminSection>{
+  AdminSection.melodeerTasks,
+  AdminSection.melodeerWorks,
+  AdminSection.melodeerModeration,
+  AdminSection.melodeerOptions,
+  AdminSection.melodeerSettings,
+};
 
 List<AdminSection> visibleAdminSectionsForAppCode(String appCode) => [
   for (final group in adminNavigationGroups)
@@ -792,6 +839,11 @@ String adminSectionTitle(AdminSection section) => switch (section) {
   AdminSection.redeemCodes => '兑换码管理',
   AdminSection.invite => '邀请收益管理',
   AdminSection.solfeggioCatalog => '钢琴视奏曲库',
+  AdminSection.melodeerTasks => '小鹿写歌 · 任务',
+  AdminSection.melodeerWorks => '小鹿写歌 · 作品与审核',
+  AdminSection.melodeerModeration => '小鹿写歌 · 审核开关',
+  AdminSection.melodeerOptions => '小鹿写歌 · 创作选项',
+  AdminSection.melodeerSettings => '小鹿写歌 · 参数设置',
   AdminSection.feedback => '用户反馈',
   AdminSection.smsDebug => '验证码调试',
   AdminSection.versionUpdate => '版本策略',
