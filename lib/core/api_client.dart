@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/admin_models.dart';
+import '../models/melodeer_models.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.code, this.statusCode});
@@ -1160,6 +1161,224 @@ class ApiClient {
       '/api/admin/solfeggio/seed/default-catalog',
     );
     return asMap(data);
+  }
+
+  // ---------- 小鹿写歌（/api/admin/song/**，只在当前 App 是 melodeer 时可用） ----------
+
+  /// 小鹿写歌任务列表：`GET /api/admin/song/generations`。时间筛选传 UTC。
+  Future<PageResult<MelodeerTaskItem>> melodeerTasks({
+    required int page,
+    required int pageSize,
+    String? taskId,
+    String? userId,
+    String? status,
+    String? mode,
+    String? failureCategory,
+    DateTime? createdFrom,
+    DateTime? createdTo,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/song/generations',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        if (taskId != null && taskId.isNotEmpty) 'taskId': taskId,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (mode != null && mode.isNotEmpty) 'mode': mode,
+        if (failureCategory != null && failureCategory.isNotEmpty)
+          'failureCategory': failureCategory,
+        if (createdFrom != null) 'createdFrom': _utcIso(createdFrom),
+        if (createdTo != null) 'createdTo': _utcIso(createdTo),
+      },
+    );
+    return PageResult.fromJson(asMap(data), MelodeerTaskItem.fromJson);
+  }
+
+  /// 小鹿写歌任务详情：`GET /api/admin/song/generations/{id}`。
+  Future<MelodeerTaskDetail> melodeerTaskDetail(String id) async {
+    final data = await _request('GET', '/api/admin/song/generations/$id');
+    return MelodeerTaskDetail.fromJson(asMap(data));
+  }
+
+  /// 小鹿写歌任务诊断：`GET /api/admin/song/generations/{id}/workflow`。
+  Future<MelodeerWorkflow> melodeerTaskWorkflow(String id) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/song/generations/$id/workflow',
+    );
+    return MelodeerWorkflow.fromJson(asMap(data));
+  }
+
+  /// 人工终止任务：`POST /api/admin/song/generations/{id}/terminate`，返回终止后的详情。
+  Future<MelodeerTaskDetail> terminateMelodeerTask({
+    required String id,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/generations/$id/terminate',
+      data: {'reason': reason},
+    );
+    return MelodeerTaskDetail.fromJson(asMap(data));
+  }
+
+  /// 小鹿写歌作品列表：`GET /api/admin/song/works`（含用户已删除的）。
+  Future<PageResult<MelodeerWorkItem>> melodeerWorks({
+    required int page,
+    required int pageSize,
+    String? workId,
+    String? userId,
+    String? songType,
+    String? reviewStatus,
+    bool? disabled,
+    DateTime? createdFrom,
+    DateTime? createdTo,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/song/works',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        if (workId != null && workId.isNotEmpty) 'workId': workId,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        if (songType != null && songType.isNotEmpty) 'songType': songType,
+        if (reviewStatus != null && reviewStatus.isNotEmpty)
+          'reviewStatus': reviewStatus,
+        'disabled': ?disabled,
+        if (createdFrom != null) 'createdFrom': _utcIso(createdFrom),
+        if (createdTo != null) 'createdTo': _utcIso(createdTo),
+      },
+    );
+    return PageResult.fromJson(asMap(data), MelodeerWorkItem.fromJson);
+  }
+
+  /// 小鹿写歌作品详情：`GET /api/admin/song/works/{id}`。
+  Future<MelodeerWorkDetail> melodeerWorkDetail(String id) async {
+    final data = await _request('GET', '/api/admin/song/works/$id');
+    return MelodeerWorkDetail.fromJson(asMap(data));
+  }
+
+  /// 整首审核：`POST /api/admin/song/works/{id}/review`，action 为 APPROVE / REJECT / RESTORE。
+  Future<MelodeerReviewResult> reviewMelodeerWork({
+    required String workId,
+    required String action,
+    String? reason,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/works/$workId/review',
+      data: {'action': action, 'reason': ?reason},
+    );
+    return MelodeerReviewResult.fromJson(asMap(data));
+  }
+
+  /// 单个版本审核：`POST /api/admin/song/works/{id}/tracks/{trackId}/review`，action 为 REJECT / RESTORE。
+  Future<MelodeerReviewResult> reviewMelodeerTrack({
+    required String workId,
+    required String trackId,
+    required String action,
+    String? reason,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/works/$workId/tracks/$trackId/review',
+      data: {'action': action, 'reason': ?reason},
+    );
+    return MelodeerReviewResult.fromJson(asMap(data));
+  }
+
+  /// 后台试听地址（10 分钟有效）：`POST /api/admin/song/works/{id}/play-url`。
+  Future<String> melodeerPlayUrl({
+    required String workId,
+    required String trackId,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/works/$workId/play-url',
+      data: {'trackId': int.tryParse(trackId) ?? trackId},
+    );
+    return '${asMap(data)['url'] ?? ''}';
+  }
+
+  /// 读创作选项：`GET /api/admin/song/generation-options`。
+  Future<MelodeerConfigValue> melodeerGenerationOptions() async {
+    final data = await _request('GET', '/api/admin/song/generation-options');
+    return MelodeerConfigValue.fromJson(asMap(data));
+  }
+
+  /// 保存创作选项：`PUT /api/admin/song/generation-options`，请求体是整份配置。
+  Future<MelodeerConfigValue> saveMelodeerGenerationOptions(
+    Map<String, dynamic> value,
+  ) async {
+    final data = await _request(
+      'PUT',
+      '/api/admin/song/generation-options',
+      data: value,
+    );
+    return MelodeerConfigValue.fromJson(asMap(data));
+  }
+
+  /// 读灵感示例：`GET /api/admin/song/inspirations`。
+  Future<MelodeerConfigValue> melodeerInspirations() async {
+    final data = await _request('GET', '/api/admin/song/inspirations');
+    return MelodeerConfigValue.fromJson(asMap(data));
+  }
+
+  /// 保存灵感示例：`POST /api/admin/song/inspirations`，按语言分的对象。
+  Future<MelodeerConfigValue> saveMelodeerInspirations(
+    Map<String, List<String>> value,
+  ) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/inspirations',
+      data: value,
+    );
+    return MelodeerConfigValue.fromJson(asMap(data));
+  }
+
+  /// 读参数设置：`GET /api/admin/song/settings`。
+  Future<MelodeerSettings> melodeerSettings() async {
+    final data = await _request('GET', '/api/admin/song/settings');
+    return MelodeerSettings.fromJson(asMap(data));
+  }
+
+  /// 保存参数设置：`PUT /api/admin/song/settings`。
+  Future<MelodeerSettings> saveMelodeerSettings(
+    MelodeerSettings settings,
+  ) async {
+    final data = await _request(
+      'PUT',
+      '/api/admin/song/settings',
+      data: settings.toJson(),
+    );
+    return MelodeerSettings.fromJson(asMap(data));
+  }
+
+  /// 读审核开关：`GET /api/admin/song/moderation-policy`。
+  Future<MelodeerModerationPolicy> melodeerModerationPolicy() async {
+    final data = await _request('GET', '/api/admin/song/moderation-policy');
+    return MelodeerModerationPolicy.fromJson(asMap(data));
+  }
+
+  /// 保存审核开关：`PUT /api/admin/song/moderation-policy`，只影响之后新建的任务。
+  Future<MelodeerModerationPolicy> saveMelodeerModerationPolicy(
+    MelodeerModerationPolicy policy,
+  ) async {
+    final data = await _request(
+      'PUT',
+      '/api/admin/song/moderation-policy',
+      data: policy.toJson(),
+    );
+    return MelodeerModerationPolicy.fromJson(asMap(data));
+  }
+
+  /// 本地时间转成后端要的 UTC ISO 字符串（不带时区后缀）。
+  String _utcIso(DateTime value) {
+    final utc = value.toUtc().toIso8601String();
+    return utc.endsWith('Z') ? utc.substring(0, utc.length - 1) : utc;
   }
 
   Future<Object?> _request(
