@@ -29,6 +29,14 @@ test/
 `File/Blob + XMLHttpRequest` 直传私有 OSS）或 VM 测试用 `soundfont_upload_stub.dart`，
 模型位于 `lib/models/piano_soundfont_models.dart`，接口仍统一经过 `ApiClient -> AdminRepository`。
 
+钢琴视奏导入任务页（AD-01）由 `lib/pages/app/solfeggio/import_tasks_page.dart` 承载，
+模型位于 `lib/models/solfeggio_import_models.dart`，洛杉矶时间与等待时长格式化在 `lib/core/formatters.dart`，
+调用 `/api/admin/solfeggio/score-imports/summary` 与 `/api/admin/solfeggio/score-imports`；菜单只在 Solfeggio 显示。
+
+钢琴视奏数据概览页（AD-02）由 `lib/pages/app/solfeggio/overview_page.dart` 承载，
+模型位于 `lib/models/solfeggio_overview_models.dart`，调用 `/api/admin/solfeggio/overview`；
+用户页的系统、App 版本、最近活跃（`AdminUserClient`，`lib/models/admin_models.dart`）只在 Solfeggio 显示。
+
 ## 新增模块规则
 
 用户运营“审核账号”页的全用户 Apple 沙盒开关由
