@@ -186,6 +186,31 @@ class AdminRepository extends ChangeNotifier {
     return aiModels;
   }
 
+  /// AI 模型表单的业务场景选项：已加载的计费项编码 + 已有模型的场景编码，
+  /// 再加上正在编辑的场景（保证回显），去重后按编码排序。
+  List<AiModelSceneOption> aiModelSceneOptions({String current = ''}) {
+    final names = <String, String>{};
+    void add(String code, [String name = '']) {
+      final key = code.trim();
+      if (key.isEmpty) return;
+      final existing = names[key];
+      if (existing == null || existing.isEmpty) names[key] = name.trim();
+    }
+
+    for (final item in billingItems) {
+      add(item.itemCode, item.itemName);
+    }
+    for (final model in aiModels) {
+      add(model.sceneCode);
+    }
+    add(current);
+    final codes = names.keys.toList()..sort();
+    return [
+      for (final code in codes)
+        AiModelSceneOption(code: code, name: names[code] ?? ''),
+    ];
+  }
+
   Future<AiModelConfig> saveAiModel(AiModelConfig item) async {
     final saved = await api.saveAiModel(item: item);
     await loadAiModels();

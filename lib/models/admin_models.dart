@@ -1988,9 +1988,13 @@ class AiModelConfig {
     required this.enabled,
     required this.sortOrder,
     required this.remark,
+    this.sceneCode = '',
   });
 
   final String id;
+
+  /// 业务场景编码（后端新增、编辑必填，同一能力可按场景配置不同默认模型）。
+  final String sceneCode;
   final String capabilityType;
   final String providerCode;
   final String providerName;
@@ -2009,6 +2013,7 @@ class AiModelConfig {
   final String remark;
 
   Map<String, Object?> toPayload() => {
+    'sceneCode': sceneCode,
     'capabilityType': capabilityType,
     'providerCode': providerCode,
     'modelCode': modelCode,
@@ -2024,6 +2029,7 @@ class AiModelConfig {
   factory AiModelConfig.fromJson(Map<String, dynamic> json) {
     return AiModelConfig(
       id: '${json['id'] ?? ''}',
+      sceneCode: '${json['sceneCode'] ?? ''}',
       capabilityType: '${json['capabilityType'] ?? ''}',
       providerCode: '${json['providerCode'] ?? ''}',
       providerName: '${json['providerName'] ?? ''}',
@@ -2042,6 +2048,16 @@ class AiModelConfig {
       remark: '${json['remark'] ?? ''}',
     );
   }
+}
+
+/// AI 模型表单里可选的业务场景：来自已有计费项和已有模型配置，不写死。
+class AiModelSceneOption {
+  const AiModelSceneOption({required this.code, this.name = ''});
+
+  final String code;
+  final String name;
+
+  String get label => name.isEmpty ? code : '$name（$code）';
 }
 
 class PointBillingItem {

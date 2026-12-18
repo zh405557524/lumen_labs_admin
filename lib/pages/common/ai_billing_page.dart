@@ -374,7 +374,12 @@ class _AiBillingPageState extends State<AiBillingPage> {
   Future<void> _editModel(AiModelConfig? item) async {
     final saved = await showDialog<AiModelConfig>(
       context: context,
-      builder: (_) => _ModelDialog(item: item),
+      builder: (_) => _ModelDialog(
+        item: item,
+        sceneOptions: widget.repository.aiModelSceneOptions(
+          current: item?.sceneCode ?? '',
+        ),
+      ),
     );
     if (saved == null) return;
     await _run(() => widget.repository.saveAiModel(saved));
@@ -690,9 +695,10 @@ class _ProviderDialogState extends State<_ProviderDialog> {
 }
 
 class _ModelDialog extends StatefulWidget {
-  const _ModelDialog({required this.item});
+  const _ModelDialog({required this.item, required this.sceneOptions});
 
   final AiModelConfig? item;
+  final List<AiModelSceneOption> sceneOptions;
 
   @override
   State<_ModelDialog> createState() => _ModelDialogState();
@@ -722,12 +728,16 @@ class _ModelDialogState extends State<_ModelDialog> {
   );
   bool enabled = true;
   bool defaultFlag = false;
+  String? sceneCode;
+  String? sceneError;
 
   @override
   void initState() {
     super.initState();
     enabled = widget.item?.enabled ?? true;
     defaultFlag = widget.item?.defaultFlag ?? false;
+    final current = widget.item?.sceneCode ?? '';
+    sceneCode = current.isEmpty ? null : current;
   }
 
   @override
@@ -739,6 +749,29 @@ class _ModelDialogState extends State<_ModelDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            DropdownButtonFormField<String>(
+              key: const ValueKey('ai-model-scene'),
+              initialValue: sceneCode,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: '业务场景',
+                errorText: sceneError,
+                helperText: widget.sceneOptions.isEmpty
+                    ? '暂无可选场景，请先在“计费项与绑定”里新增计费项'
+                    : null,
+              ),
+              items: [
+                for (final option in widget.sceneOptions)
+                  DropdownMenuItem(
+                    value: option.code,
+                    child: Text(option.label, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (value) => setState(() {
+                sceneCode = value;
+                sceneError = null;
+              }),
+            ),
             TextField(
               controller: capability,
               decoration: const InputDecoration(labelText: '能力类型'),
@@ -796,9 +829,15 @@ class _ModelDialogState extends State<_ModelDialog> {
   }
 
   void _submit() {
+    final scene = sceneCode?.trim() ?? '';
+    if (scene.isEmpty) {
+      setState(() => sceneError = '请选择业务场景');
+      return;
+    }
     Navigator.of(context).pop(
       AiModelConfig(
         id: widget.item?.id ?? '',
+        sceneCode: scene,
         capabilityType: capability.text.trim().toUpperCase(),
         providerCode: provider.text.trim(),
         providerName: widget.item?.providerName ?? '',
