@@ -2291,7 +2291,16 @@ class PointChargeBatch {
   }
 }
 
-enum FeedbackType { suggestion, bug, complaint, other }
+/// 反馈类型；[songReport] 是小鹿写歌 App 内举报（后端 type=`SONG_REPORT`）。
+enum FeedbackType { suggestion, bug, complaint, other, songReport }
+
+extension FeedbackTypeCode on FeedbackType {
+  /// 后端 type 取值；`songReport` 对应 `SONG_REPORT`，其余沿用枚举名大写。
+  String get code => switch (this) {
+    FeedbackType.songReport => 'SONG_REPORT',
+    _ => name.toUpperCase(),
+  };
+}
 
 enum FeedbackStatus { pending, processing, resolved, closed }
 
@@ -2340,6 +2349,8 @@ class UserFeedback {
         return FeedbackType.bug;
       case 'COMPLAINT':
         return FeedbackType.complaint;
+      case 'SONG_REPORT':
+        return FeedbackType.songReport;
       default:
         return FeedbackType.other;
     }
@@ -2370,6 +2381,8 @@ class UserFeedback {
         return '投诉';
       case FeedbackType.other:
         return '其他';
+      case FeedbackType.songReport:
+        return '举报';
     }
   }
 

@@ -1496,7 +1496,7 @@ class ApiClient {
         'id': feedback.id,
         'userId': feedback.userId,
         'appCode': feedback.appCode,
-        'type': feedback.type.name.toUpperCase(),
+        'type': feedback.type.code,
         'content': feedback.content,
         'contact': feedback.contact,
         'status': feedback.status.name.toUpperCase(),
