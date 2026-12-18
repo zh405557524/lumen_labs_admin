@@ -63,7 +63,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <p><strong>更新日期：【上线当天】</strong><br>
 <strong>生效日期：【上线当天】</strong></p>
 <p>小鹿写歌（英文名 Melodeer，以下简称“本应用”）由 Lumen Labs Studio（以下简称“我们”）开发和运营，我们是本应用中您个人信息的处理者（控制者）。我们非常重视您的个人信息和隐私保护。本政策说明我们如何收集、使用、存储、共享和保护您的个人信息，以及您享有的权利。</p>
-<p><strong>特别提示：为帮助您写歌，您输入的灵感、歌名、歌词和上传的音频会发送给第三方 AI 服务处理：Anthropic（帮写歌词）、Kie.ai（生成歌曲）。我们不会发送您的账号、邮箱和支付信息。您首次打开本应用并点击“同意并继续”后，我们才会这样处理。</strong></p>
+<p><strong>特别提示：为帮助您写歌和制作 MV，您输入的灵感、歌名、歌词、选择的风格和上传的音频会发送给第三方 AI 服务处理：Anthropic（帮写歌词、拆分 MV 镜头）、Kie.ai（生成歌曲和 MV 画面，使用 ChatGPT 图像模型）。我们不会发送您的账号、邮箱和支付信息。您首次打开本应用并点击“同意并继续”后，我们才会这样处理。</strong></p>
 <p><strong>本隐私政策将帮助您了解以下内容：</strong></p>
 <p>一、我们如何收集和使用您的个人信息<br>
 二、我们如何使用 Cookies 和同类技术<br>
@@ -79,13 +79,13 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <h2>一、我们如何收集和使用您的个人信息</h2>
 <h3>（一）本应用可能使用的设备权限</h3>
 <p>1. 网络访问：用于连接我们的服务器生成和播放作品，是使用本应用的必要条件。<br>
-2. 存储 / 照片和媒体（写入）：仅在您下载作品到设备时申请，用于保存音频文件。<br>
+2. 存储 / 照片和媒体（写入）：仅在您下载作品或把 MV 保存到相册时申请，用于保存音频和视频文件。<br>
 3. 选择本地音频：使用系统提供的文件选择器，我们只读取您选中的那一个文件，不需要额外的权限。</p>
 <p>您可以在设备的系统设置中关闭上述权限。关闭后相关功能无法使用，不影响其他功能。</p>
 <h3>（二）我们直接收集和使用的个人信息</h3>
 <p>1. <strong>应用运行</strong>：设备型号、系统版本、应用版本、界面语言、网络请求的 IP 地址和时间、出错信息。用于保障本应用正常运行、排查问题和防止滥用。</p>
 <p>2. <strong>注册与登录</strong>：您使用 Apple 或 Google 登录时，我们会收到其提供的账号标识，以及您授权提供的邮箱和名字，用于创建和识别您的账号。Apple 允许您隐藏真实邮箱，这种情况下我们收到的是 Apple 的转发邮箱。</p>
-<p>3. <strong>写歌与改编（核心功能）</strong>：您输入的灵感、歌名、歌词，选择的风格和人声选项，以及您上传用于改编的音频；生成的歌曲音频、歌词、封面图和生成记录（时间、状态、消耗的积分）。用于生成作品、保存作品供您播放和下载、进行内容安全审核，以及在生成失败时退回积分。内容安全审核由我们自己完成：系统按敏感词自动检查，无法确定的以及被举报的，由运营人员人工查看。</p>
+<p>3. <strong>写歌与改编（核心功能）</strong>：您输入的灵感、歌名、歌词，选择的风格和人声选项，以及您上传用于改编的音频；生成的歌曲音频、歌词、封面图和生成记录（时间、状态、消耗的积分）。用于生成作品、保存作品供您播放和下载、进行内容安全审核，以及在生成失败时退回积分。内容安全审核由我们自己完成：系统按敏感词自动检查，无法确定的以及被举报的，由运营人员人工查看。制作 MV 时，我们还会保存 MV 的分镜图、视频片段和生成记录，用于在本应用里播放、合成 MV 和结算积分；合成好的 MV 只保存在您的设备上，您可以选择保存到相册。</p>
 <p>4. <strong>购买</strong>：您购买的商品、订单号、应用商店交易号、金额和币种、购买状态、退款状态。用于发放会员和积分、恢复购买、处理退款。付款在 App Store 或 Google Play 完成，我们收不到您的银行卡等支付信息。</p>
 <p>5. <strong>意见反馈与举报</strong>：您填写的内容、选择的举报原因、被举报作品的编号，以及您留下的联系方式（选填）。用于回复您、处理问题内容。</p>
 <p>6. <strong>安全保障</strong>：为防止作弊、盗用和滥用，我们可能使用上述设备信息和账号信息进行风险判断。</p>
@@ -105,7 +105,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <h3>（一）存储地点</h3>
 <p>我们的服务器和文件存储都位于美国（弗吉尼亚）。AI 服务商在其自己的服务器上处理您的内容：Anthropic 位于美国，Kie.ai 的条款说明可能在美国处理。如您位于欧洲经济区、英国或其他地区，您的个人信息将传输至美国。我们会依靠服务商的数据处理条款等适用的保障措施保护这些信息。【核实：各服务商是否提供标准合同条款】</p>
 <h3>（二）存储期限</h3>
-<p>1. 作品：生成后保留 15 天，期间您可以播放和下载；到期后从您的作品列表中移除，之后从我们的存储中删除。您也可以随时自行删除。<br>
+<p>1. 作品：生成后保留 15 天，期间您可以播放和下载；到期后从您的作品列表中移除，之后从我们的存储中删除。您也可以随时自行删除。MV 的分镜图和视频片段存在我们的服务器上，随对应作品到期一起删除。<br>
 2. 账号、积分和会员记录：保存至您注销账号，注销后按<a href="/legal/melodeer/account-deletion/?lang=zh-Hans">《账号注销说明》</a>处理。<br>
 3. 订单记录：按税务、会计等法律要求的期限保存。<br>
 4. 审核和举报记录：保存至处理完毕和法律要求的期限届满。<br>
@@ -132,14 +132,14 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 隐私政策：<a href="https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy" rel="noopener">https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy</a></p>
 <h4>3. 第三方 AI 模型服务</h4>
 <p>服务名称：Anthropic（Claude）<br>
-使用目的：帮写歌词<br>
-涉及的信息：您输入的灵感和歌词<br>
+使用目的：帮写歌词；把歌词拆成 MV 镜头并写出画面描述<br>
+涉及的信息：您输入的灵感和歌词；制作 MV 时还有歌名和所选的画面风格<br>
 说明：Anthropic 的商业条款规定不得使用客户内容训练模型<br>
 隐私政策：<a href="https://www.anthropic.com/legal/privacy" rel="noopener">https://www.anthropic.com/legal/privacy</a><br>
 商业条款：<a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener">https://www.anthropic.com/legal/commercial-terms</a></p>
 <p>服务名称：Kie.ai（NEXUSAI SERVICES LLC）<br>
-使用目的：生成歌曲、纯音乐和改编作品<br>
-涉及的信息：您输入的灵感、歌名、歌词，选择的风格和人声选项，上传的音频<br>
+使用目的：生成歌曲、纯音乐和改编作品；生成 MV 的分镜图（ChatGPT 图像模型）和视频片段<br>
+涉及的信息：您输入的灵感、歌名、歌词，选择的风格和人声选项，上传的音频；制作 MV 时还有根据歌词写出的画面描述和分镜图<br>
 隐私政策：<a href="https://kie.ai/privacy-policy" rel="noopener">https://kie.ai/privacy-policy</a></p>
 <p>AI 服务商是否保留以及保留多久您提交的内容，以其条款为准。【核实：Kie.ai 的保留期限和是否用于训练（V-08），拿到答复后补充】</p>
 <h4>4. 对接收方的要求</h4>
@@ -191,7 +191,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <p><strong>更新日期：【上线当天】</strong><br>
 <strong>生效日期：【上线当天】</strong></p>
 <p>小鹿寫歌（英文名 Melodeer，以下簡稱「本應用程式」）由 Lumen Labs Studio（以下簡稱「我們」）開發和營運，我們是本應用程式中您個人資料的處理者（控制者）。我們非常重視您的個人資料和隱私保護。本政策說明我們如何蒐集、使用、儲存、分享和保護您的個人資料，以及您享有的權利。</p>
-<p><strong>特別提示：為協助您寫歌，您輸入的靈感、歌名、歌詞和上傳的音訊會傳送給第三方 AI 服務處理：Anthropic（幫寫歌詞）、Kie.ai（生成歌曲）。我們不會傳送您的帳號、電子郵件和付款資訊。您首次開啟本應用程式並點擊「同意並繼續」後，我們才會這樣處理。</strong></p>
+<p><strong>特別提示：為協助您寫歌和製作 MV，您輸入的靈感、歌名、歌詞、選擇的風格和上傳的音訊會傳送給第三方 AI 服務處理：Anthropic（幫寫歌詞、拆分 MV 鏡頭）、Kie.ai（生成歌曲和 MV 畫面，使用 ChatGPT 圖像模型）。我們不會傳送您的帳號、電子郵件和付款資訊。您首次開啟本應用程式並點擊「同意並繼續」後，我們才會這樣處理。</strong></p>
 <p><strong>本隱私政策將幫助您了解以下內容：</strong></p>
 <p>一、我們如何蒐集和使用您的個人資料<br>
 二、我們如何使用 Cookies 和同類技術<br>
@@ -207,13 +207,13 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <h2>一、我們如何蒐集和使用您的個人資料</h2>
 <h3>（一）本應用程式可能使用的裝置權限</h3>
 <p>1. 網路存取：用於連線我們的伺服器生成和播放作品，是使用本應用程式的必要條件。<br>
-2. 儲存空間 / 相片和媒體（寫入）：僅在您下載作品到裝置時申請，用於儲存音訊檔案。<br>
+2. 儲存空間 / 相片和媒體（寫入）：僅在您下載作品或把 MV 儲存到相簿時申請，用於儲存音訊和影片檔案。<br>
 3. 選擇本機音訊：使用系統提供的檔案選擇器，我們只讀取您選中的那一個檔案，不需要額外的權限。</p>
 <p>您可以在裝置的系統設定中關閉上述權限。關閉後相關功能無法使用，不影響其他功能。</p>
 <h3>（二）我們直接蒐集和使用的個人資料</h3>
 <p>1. <strong>應用程式運作</strong>：裝置型號、系統版本、應用程式版本、介面語言、網路請求的 IP 位址和時間、錯誤資訊。用於保障本應用程式正常運作、排查問題和防止濫用。</p>
 <p>2. <strong>註冊與登入</strong>：您使用 Apple 或 Google 登入時，我們會收到其提供的帳號識別碼，以及您授權提供的電子郵件和名字，用於建立和識別您的帳號。Apple 允許您隱藏真實電子郵件，這種情況下我們收到的是 Apple 的轉寄電子郵件。</p>
-<p>3. <strong>寫歌與改編（核心功能）</strong>：您輸入的靈感、歌名、歌詞，選擇的風格和人聲選項，以及您上傳用於改編的音訊；生成的歌曲音訊、歌詞、封面圖和生成記錄（時間、狀態、消耗的積分）。用於生成作品、儲存作品供您播放和下載、進行內容安全審核，以及在生成失敗時退回積分。內容安全審核由我們自己完成：系統依敏感詞自動檢查，無法確定的以及被檢舉的，由營運人員人工查看。</p>
+<p>3. <strong>寫歌與改編（核心功能）</strong>：您輸入的靈感、歌名、歌詞，選擇的風格和人聲選項，以及您上傳用於改編的音訊；生成的歌曲音訊、歌詞、封面圖和生成記錄（時間、狀態、消耗的積分）。用於生成作品、儲存作品供您播放和下載、進行內容安全審核，以及在生成失敗時退回積分。內容安全審核由我們自己完成：系統依敏感詞自動檢查，無法確定的以及被檢舉的，由營運人員人工查看。製作 MV 時，我們還會保存 MV 的分鏡圖、影片片段和生成記錄，用於在本應用程式裡播放、合成 MV 和結算積分；合成好的 MV 只保存在您的裝置上，您可以選擇儲存到相簿。</p>
 <p>4. <strong>購買</strong>：您購買的商品、訂單編號、應用程式商店交易編號、金額和幣別、購買狀態、退款狀態。用於發放會員和積分、恢復購買、處理退款。付款在 App Store 或 Google Play 完成，我們收不到您的銀行卡等付款資訊。</p>
 <p>5. <strong>意見回饋與檢舉</strong>：您填寫的內容、選擇的檢舉原因、被檢舉作品的編號，以及您留下的聯絡方式（選填）。用於回覆您、處理問題內容。</p>
 <p>6. <strong>安全保障</strong>：為防止作弊、盜用和濫用，我們可能使用上述裝置資訊和帳號資訊進行風險判斷。</p>
@@ -233,7 +233,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <h3>（一）儲存地點</h3>
 <p>我們的伺服器和檔案儲存都位於美國（維吉尼亞州）。AI 服務商在其自己的伺服器上處理您的內容：Anthropic 位於美國，Kie.ai 的條款說明可能在美國處理。如您位於歐洲經濟區、英國或其他地區，您的個人資料將傳輸至美國。我們會依靠服務商的資料處理條款等適用的保障措施保護這些資料。【核实：各服務商是否提供標準契約條款】</p>
 <h3>（二）儲存期限</h3>
-<p>1. 作品：生成後保留 15 天，期間您可以播放和下載；到期後從您的作品列表中移除，之後從我們的儲存空間中刪除。您也可以隨時自行刪除。<br>
+<p>1. 作品：生成後保留 15 天，期間您可以播放和下載；到期後從您的作品列表中移除，之後從我們的儲存空間中刪除。您也可以隨時自行刪除。MV 的分鏡圖和影片片段存放在我們的伺服器上，隨對應作品到期一起刪除。<br>
 2. 帳號、積分和會員記錄：保存至您註銷帳號，註銷後依<a href="/legal/melodeer/account-deletion/?lang=zh-Hant">《帳號註銷說明》</a>處理。<br>
 3. 訂單記錄：依稅務、會計等法律要求的期限保存。<br>
 4. 審核和檢舉記錄：保存至處理完畢和法律要求的期限屆滿。<br>
@@ -260,14 +260,14 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 隱私政策：<a href="https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy" rel="noopener">https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy</a></p>
 <h4>3. 第三方 AI 模型服務</h4>
 <p>服務名稱：Anthropic（Claude）<br>
-使用目的：幫寫歌詞<br>
-涉及的資訊：您輸入的靈感和歌詞<br>
+使用目的：幫寫歌詞；把歌詞拆成 MV 鏡頭並寫出畫面描述<br>
+涉及的資訊：您輸入的靈感和歌詞；製作 MV 時還有歌名和所選的畫面風格<br>
 說明：Anthropic 的商業條款規定不得使用客戶內容訓練模型<br>
 隱私政策：<a href="https://www.anthropic.com/legal/privacy" rel="noopener">https://www.anthropic.com/legal/privacy</a><br>
 商業條款：<a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener">https://www.anthropic.com/legal/commercial-terms</a></p>
 <p>服務名稱：Kie.ai（NEXUSAI SERVICES LLC）<br>
-使用目的：生成歌曲、純音樂和改編作品<br>
-涉及的資訊：您輸入的靈感、歌名、歌詞，選擇的風格和人聲選項，上傳的音訊<br>
+使用目的：生成歌曲、純音樂和改編作品；生成 MV 的分鏡圖（ChatGPT 圖像模型）和影片片段<br>
+涉及的資訊：您輸入的靈感、歌名、歌詞，選擇的風格和人聲選項，上傳的音訊；製作 MV 時還有根據歌詞寫出的畫面描述和分鏡圖<br>
 隱私政策：<a href="https://kie.ai/privacy-policy" rel="noopener">https://kie.ai/privacy-policy</a></p>
 <p>AI 服務商是否保留以及保留多久您提交的內容，以其條款為準。【核实：Kie.ai 的保留期限和是否用於訓練（V-08），拿到答覆後補充】</p>
 <h4>4. 對接收方的要求</h4>
@@ -319,7 +319,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <p><strong>Last updated: 【上线当天】</strong><br>
 <strong>Effective date: 【上线当天】</strong></p>
 <p>Melodeer (the "App") is developed and operated by Lumen Labs Studio ("we," "us," or "our"). We are the controller of your personal information in the App. We take your personal information and privacy seriously. This Policy explains how we collect, use, store, share, and protect your personal information, and the rights you have.</p>
-<p><strong>Important: To help you write songs, the ideas, titles, and lyrics you enter and the audio you upload are sent to third-party AI services for processing: Anthropic (lyric help) and Kie.ai (song generation). We do not send your account, email, or payment information. We process your content this way only after you open the App for the first time and tap "Agree and continue."</strong></p>
+<p><strong>Important: To help you write songs and make MVs, the ideas, titles, lyrics, and styles you enter and the audio you upload are sent to third-party AI services for processing: Anthropic (lyric help and splitting songs into MV scenes) and Kie.ai (song generation and MV visuals, using a ChatGPT image model). We do not send your account, email, or payment information. We process your content this way only after you open the App for the first time and tap "Agree and continue."</strong></p>
 <p><strong>This Privacy Policy covers the following:</strong></p>
 <p>1. How we collect and use your personal information<br>
 2. How we use cookies and similar technologies<br>
@@ -335,13 +335,13 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <h2>1. How We Collect and Use Your Personal Information</h2>
 <h3>(1) Device permissions the App may use</h3>
 <p>1. Network access: Used to connect to our servers to generate and play works. Required to use the App.<br>
-2. Storage / photos and media (write): Requested only when you download a work to your device, to save the audio file.<br>
+2. Storage / photos and media (write): Requested only when you download a work or save an MV to your photo library, to save the audio or video file.<br>
 3. Selecting local audio: The App uses the file picker provided by your system. We read only the one file you select and do not need any additional permission.</p>
 <p>You can turn off these permissions in your device's system settings. If you do, the related features will not work, but other features are not affected.</p>
 <h3>(2) Personal information we collect and use directly</h3>
 <p>1. <strong>Running the App</strong>: Device model, OS version, App version, interface language, IP address and time of network requests, and error information. Used to keep the App running properly, troubleshoot problems, and prevent abuse.</p>
 <p>2. <strong>Sign-up and sign-in</strong>: When you sign in with Apple or Google, we receive the account identifier they provide and the email and name you authorize them to share. Used to create and identify your account. Apple lets you hide your real email address; in that case, we receive an Apple relay email address.</p>
-<p>3. <strong>Song writing and covers (core features)</strong>: The ideas, titles, and lyrics you enter; the style and vocal options you choose; the audio you upload for a cover; and the generated song audio, lyrics, cover art, and generation records (time, status, and points used). Used to generate works, store works so you can play and download them, review content for safety, and return points when a generation fails. We perform content safety review ourselves: the system automatically checks for sensitive words, and content that cannot be clearly classified, or that has been reported, is reviewed manually by our operations staff.</p>
+<p>3. <strong>Song writing and covers (core features)</strong>: The ideas, titles, and lyrics you enter; the style and vocal options you choose; the audio you upload for a cover; and the generated song audio, lyrics, cover art, and generation records (time, status, and points used). Used to generate works, store works so you can play and download them, review content for safety, and return points when a generation fails. We perform content safety review ourselves: the system automatically checks for sensitive words, and content that cannot be clearly classified, or that has been reported, is reviewed manually by our operations staff. When you make an MV, we also keep its storyboard images, video clips, and generation records to play and assemble the MV in the App and to settle points. The finished MV is stored only on your device, and you can choose to save it to your photo library.</p>
 <p>4. <strong>Purchases</strong>: The items you buy, order number, app store transaction ID, amount and currency, purchase status, and refund status. Used to deliver memberships and points, restore purchases, and process refunds. Payment is completed in the App Store or Google Play, and we do not receive your bank card or other payment information.</p>
 <p>5. <strong>Feedback and reports</strong>: What you write, the reason you choose for a report, the ID of the reported work, and any contact details you provide (optional). Used to reply to you and handle problematic content.</p>
 <p>6. <strong>Security</strong>: To prevent cheating, account theft, and abuse, we may use the device and account information described above to assess risk.</p>
@@ -361,7 +361,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font
 <h3>(1) Storage location</h3>
 <p>Our servers and file storage are located in the United States (Virginia). AI service providers process your content on their own servers: Anthropic is located in the United States, and Kie.ai's terms state that processing may take place in the United States. If you are in the European Economic Area, the United Kingdom, or another region, your personal information will be transferred to the United States. We rely on applicable safeguards, such as the providers' data processing terms, to protect this information. 【核实: whether each provider offers Standard Contractual Clauses】</p>
 <h3>(2) Retention periods</h3>
-<p>1. Works: Kept for 15 days after generation, during which you can play and download them. After that, they are removed from your works list and then deleted from our storage. You can also delete them yourself at any time.<br>
+<p>1. Works: Kept for 15 days after generation, during which you can play and download them. After that, they are removed from your works list and then deleted from our storage. You can also delete them yourself at any time. MV storyboard images and video clips are stored on our servers and are deleted together with the related work when it expires.<br>
 2. Account, points, and membership records: Kept until you delete your account, and then handled as described in the <a href="/legal/melodeer/account-deletion/?lang=en">Account Deletion Guide</a>.<br>
 3. Order records: Kept for the period required by tax, accounting, and other laws.<br>
 4. Review and report records: Kept until the matter is resolved and any legally required period has expired.<br>
@@ -388,14 +388,14 @@ Information involved: Your account data and works are stored on Alibaba Cloud<br
 Privacy policy: <a href="https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy" rel="noopener">https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy</a></p>
 <h4>3. Third-party AI model services</h4>
 <p>Service: Anthropic (Claude)<br>
-Purpose: Lyric help<br>
-Information involved: The ideas and lyrics you enter<br>
+Purpose: Lyric help; splitting lyrics into MV scenes and writing scene descriptions<br>
+Information involved: The ideas and lyrics you enter; for MVs, also the song title and the visual style you choose<br>
 Note: Anthropic's commercial terms prohibit using customer content to train models<br>
 Privacy policy: <a href="https://www.anthropic.com/legal/privacy" rel="noopener">https://www.anthropic.com/legal/privacy</a><br>
 Commercial terms: <a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener">https://www.anthropic.com/legal/commercial-terms</a></p>
 <p>Service: Kie.ai (NEXUSAI SERVICES LLC)<br>
-Purpose: Generating songs, instrumentals, and covers<br>
-Information involved: The ideas, titles, and lyrics you enter; the style and vocal options you choose; and the audio you upload<br>
+Purpose: Generating songs, instrumentals, and covers; generating MV storyboard images (using a ChatGPT image model) and video clips<br>
+Information involved: The ideas, titles, and lyrics you enter; the style and vocal options you choose; the audio you upload; and, for MVs, the scene descriptions written from your lyrics and the storyboard images<br>
 Privacy policy: <a href="https://kie.ai/privacy-policy" rel="noopener">https://kie.ai/privacy-policy</a></p>
 <p>Whether, and for how long, AI service providers retain the content you submit is governed by their terms. 【核实: Kie.ai's retention period and whether content is used for training (V-08); add once a reply is received】</p>
 <h4>4. Requirements for recipients</h4>
