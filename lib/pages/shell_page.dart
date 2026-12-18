@@ -8,6 +8,7 @@ import '../models/admin_models.dart';
 import 'app/offer_hunter/offer_hunter_page.dart';
 import 'app/solfeggio/catalog_page.dart';
 import 'app/solfeggio/import_tasks_page.dart';
+import 'app/solfeggio/overview_page.dart';
 import 'common/ai_billing_page.dart';
 import 'common/dashboard_page.dart';
 import 'common/feedback_page.dart';
@@ -183,6 +184,9 @@ class _ShellPageState extends State<ShellPage> {
         repository: repository,
       ),
       AdminSection.solfeggioImportTasks => SolfeggioImportTasksPage(
+        repository: repository,
+      ),
+      AdminSection.solfeggioOverview => SolfeggioOverviewPage(
         repository: repository,
       ),
       AdminSection.feedback => FeedbackPage(repository: repository),
@@ -758,6 +762,11 @@ const adminNavigationGroups = <AdminNavGroup>[
       '钢琴视奏导入任务',
       Icons.cloud_sync_outlined,
     ),
+    AdminNavItem(
+      AdminSection.solfeggioOverview,
+      '钢琴视奏数据概览',
+      Icons.insights_outlined,
+    ),
   ]),
   AdminNavGroup('运营配置', [
     AdminNavItem(AdminSection.taskCenter, '任务中心', Icons.task_alt),
@@ -774,7 +783,8 @@ bool isAdminSectionVisibleForAppCode(AdminSection section, String appCode) {
     return appCode == 'android_interview';
   }
   if (section == AdminSection.solfeggioCatalog ||
-      section == AdminSection.solfeggioImportTasks) {
+      section == AdminSection.solfeggioImportTasks ||
+      section == AdminSection.solfeggioOverview) {
     return appCode == 'solfeggio';
   }
   return true;
@@ -803,6 +813,7 @@ String adminSectionTitle(AdminSection section) => switch (section) {
   AdminSection.invite => '邀请收益管理',
   AdminSection.solfeggioCatalog => '钢琴视奏曲库',
   AdminSection.solfeggioImportTasks => '钢琴视奏导入任务',
+  AdminSection.solfeggioOverview => '钢琴视奏数据概览',
   AdminSection.feedback => '用户反馈',
   AdminSection.smsDebug => '验证码调试',
   AdminSection.versionUpdate => '版本策略',

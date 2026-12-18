@@ -5,6 +5,7 @@ import '../core/formatters.dart';
 import '../models/admin_models.dart';
 import '../models/piano_soundfont_models.dart';
 import '../models/solfeggio_import_models.dart';
+import '../models/solfeggio_overview_models.dart';
 
 /// 管理端页面共享的真实数据仓储。
 ///
@@ -279,6 +280,11 @@ class AdminRepository extends ChangeNotifier {
     page: page,
     pageSize: pageSize,
   );
+
+  /// 读取钢琴视奏数据概览（2.11.3），不缓存，每次现查。
+  Future<SolfeggioOverview> loadSolfeggioOverview(
+    SolfeggioOverviewRange range,
+  ) => api.solfeggioOverview(range);
 
   Future<List<SolfeggioAdminSong>> loadSolfeggioSongs({
     String? keyword,

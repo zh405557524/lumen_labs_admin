@@ -181,3 +181,10 @@ String formatWaitDuration(int? seconds) {
   if (minutes < 60) return '$minutes 分钟';
   return '${minutes ~/ 60} 小时 ${minutes % 60} 分钟';
 }
+
+/// 客户端系统显示名：`IOS` → iOS、`ANDROID` → Android，其他和空都是“未知”。
+String osTypeLabel(String? osType) => switch (osType?.toUpperCase()) {
+  'IOS' => 'iOS',
+  'ANDROID' => 'Android',
+  _ => '未知',
+};

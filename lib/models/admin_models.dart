@@ -23,6 +23,9 @@ enum AdminSection {
 
   /// 钢琴视奏导入任务监控（AD-01），只读。
   solfeggioImportTasks,
+
+  /// 钢琴视奏数据概览（AD-02），只读。
+  solfeggioOverview,
   feedback,
   smsDebug,
   versionUpdate,
@@ -147,6 +150,7 @@ class BackendUserListItem {
     this.nickname,
     this.status,
     this.createdAt,
+    this.client,
   });
 
   final String id;
@@ -159,6 +163,9 @@ class BackendUserListItem {
   final int orderCount;
   final String? createdAt;
 
+  /// 钢琴视奏的客户端信息（系统、App 版本、最近活跃，接口 2.11.4）；其他 App 为空。
+  final AdminUserClient? client;
+
   factory BackendUserListItem.fromJson(Map<String, dynamic> json) {
     return BackendUserListItem(
       id: '${json['id'] ?? ''}',
@@ -170,6 +177,41 @@ class BackendUserListItem {
       vipStatus: '${json['vipStatus'] ?? 'NONE'}',
       orderCount: (json['orderCount'] as num?)?.toInt() ?? 0,
       createdAt: json['createdAt']?.toString(),
+      client: AdminUserClient.fromJsonOrNull(json['client']),
+    );
+  }
+}
+
+/// 后台用户的客户端信息（接口 2.11.4、2.11.5 的 `client`），只有钢琴视奏有。
+class AdminUserClient {
+  const AdminUserClient({
+    required this.osType,
+    this.appVersion,
+    this.lastActiveAt,
+  });
+
+  /// `IOS` / `ANDROID` / `UNKNOWN`；没用过新版服务端的为 `UNKNOWN`。
+  final String osType;
+
+  /// 最近一次使用的 App 版本，可空。
+  final String? appVersion;
+
+  /// 最近活跃时间（UTC 字符串），页面按洛杉矶时间显示，可空。
+  final String? lastActiveAt;
+
+  /// 后端 `client` 为空（非钢琴视奏）或不是对象时返回空。
+  static AdminUserClient? fromJsonOrNull(Object? json) {
+    if (json is! Map) return null;
+    final map = asMap(json);
+    final osType = map['osType']?.toString();
+    final version = map['appVersion']?.toString();
+    final lastActive = map['lastActiveAt']?.toString();
+    return AdminUserClient(
+      osType: osType == null || osType.isEmpty ? 'UNKNOWN' : osType,
+      appVersion: version == null || version.isEmpty ? null : version,
+      lastActiveAt: lastActive == null || lastActive.isEmpty
+          ? null
+          : lastActive,
     );
   }
 }
@@ -385,6 +427,7 @@ class BackendUserDetail {
     required this.recentFeedbacks,
     this.inviteRelation,
     this.accountDeletion,
+    this.client,
   });
 
   final BackendAccount account;
@@ -396,6 +439,9 @@ class BackendUserDetail {
   final List<BackendUserFeedback> recentFeedbacks;
   final BackendInviteRelationInfo? inviteRelation;
   final BackendAccountDeletion? accountDeletion;
+
+  /// 钢琴视奏的客户端信息（接口 2.11.5）；其他 App 为空。
+  final AdminUserClient? client;
 
   factory BackendUserDetail.fromJson(Map<String, dynamic> json) {
     final inviteRelationJson = json['inviteRelation'];
@@ -418,6 +464,7 @@ class BackendUserDetail {
       accountDeletion: accountDeletionJson == null
           ? null
           : BackendAccountDeletion.fromJson(asMap(accountDeletionJson)),
+      client: AdminUserClient.fromJsonOrNull(json['client']),
     );
   }
 }
