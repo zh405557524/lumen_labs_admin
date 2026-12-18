@@ -4,6 +4,8 @@ import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../models/admin_models.dart';
 import '../models/piano_soundfont_models.dart';
+import '../models/solfeggio_import_models.dart';
+import '../models/solfeggio_overview_models.dart';
 
 /// 管理端页面共享的真实数据仓储。
 ///
@@ -261,6 +263,28 @@ class AdminRepository extends ChangeNotifier {
 
   Future<PointChargeOrderDetail> reconcileChargeBatch(String batchNo) =>
       api.reconcileChargeBatch(batchNo);
+
+  /// 读取钢琴视奏导入状态条（2.11.1），不缓存，每次取最新。
+  Future<SolfeggioImportSummary> loadSolfeggioImportSummary() =>
+      api.solfeggioImportSummary();
+
+  /// 读取钢琴视奏导入任务列表（2.11.2），不缓存。
+  Future<PageResult<SolfeggioImportTaskItem>> loadSolfeggioImportTasks({
+    SolfeggioImportFilter filter = SolfeggioImportFilter.all,
+    String? userId,
+    int page = 1,
+    int pageSize = 20,
+  }) => api.solfeggioImportTasks(
+    filter: filter,
+    userId: userId,
+    page: page,
+    pageSize: pageSize,
+  );
+
+  /// 读取钢琴视奏数据概览（2.11.3），不缓存，每次现查。
+  Future<SolfeggioOverview> loadSolfeggioOverview(
+    SolfeggioOverviewRange range,
+  ) => api.solfeggioOverview(range);
 
   Future<List<SolfeggioAdminSong>> loadSolfeggioSongs({
     String? keyword,

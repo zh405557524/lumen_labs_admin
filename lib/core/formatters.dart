@@ -140,3 +140,51 @@ String environmentLabel(EnvironmentType environment) {
     EnvironmentType.prod => 'PROD',
   };
 }
+
+/// 把后端 UTC 时间（ISO 8601 字符串或 [DateTime]）按洛杉矶时间格式化为
+/// `yyyy-MM-dd HH:mm`；空值或无法解析时返回 `-`。
+///
+/// 不引入时区库：美国夏令时从 3 月第二个周日 10:00 UTC（当地 02:00 PST）
+/// 到 11 月第一个周日 09:00 UTC（当地 02:00 PDT），期间 UTC−7，其余 UTC−8。
+String formatLosAngelesDateTime(Object? utc) {
+  final parsed = utc is DateTime
+      ? utc
+      : (utc == null ? null : DateTime.tryParse(utc.toString()));
+  if (parsed == null) return '-';
+  final instant = parsed.toUtc();
+  final offsetHours = _losAngelesDaylightTime(instant) ? -7 : -8;
+  final local = instant.add(Duration(hours: offsetHours));
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${local.year.toString().padLeft(4, '0')}-${two(local.month)}-'
+      '${two(local.day)} ${two(local.hour)}:${two(local.minute)}';
+}
+
+bool _losAngelesDaylightTime(DateTime utc) {
+  final start = _nthSundayUtc(utc.year, 3, 2, 10);
+  final end = _nthSundayUtc(utc.year, 11, 1, 9);
+  return !utc.isBefore(start) && utc.isBefore(end);
+}
+
+/// 某年某月第 [nth] 个周日的指定 UTC 小时。
+DateTime _nthSundayUtc(int year, int month, int nth, int hourUtc) {
+  final first = DateTime.utc(year, month, 1);
+  final firstSunday = 1 + (DateTime.sunday - first.weekday) % 7;
+  return DateTime.utc(year, month, firstSunday + 7 * (nth - 1), hourUtc);
+}
+
+/// 把等待秒数格式化为后台展示文案：空为“—”，不到 60 秒为“不到 1 分钟”，
+/// 不到 1 小时为“N 分钟”，否则“H 小时 M 分钟”。
+String formatWaitDuration(int? seconds) {
+  if (seconds == null) return '—';
+  if (seconds < 60) return '不到 1 分钟';
+  final minutes = seconds ~/ 60;
+  if (minutes < 60) return '$minutes 分钟';
+  return '${minutes ~/ 60} 小时 ${minutes % 60} 分钟';
+}
+
+/// 客户端系统显示名：`IOS` → iOS、`ANDROID` → Android，其他和空都是“未知”。
+String osTypeLabel(String? osType) => switch (osType?.toUpperCase()) {
+  'IOS' => 'iOS',
+  'ANDROID' => 'Android',
+  _ => '未知',
+};

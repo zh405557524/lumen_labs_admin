@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 
 import '../models/admin_models.dart';
 import '../models/piano_soundfont_models.dart';
+import '../models/solfeggio_import_models.dart';
+import '../models/solfeggio_overview_models.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.code, this.statusCode});
@@ -103,6 +105,7 @@ class ApiClient {
     String? status,
     String? createdFrom,
     String? createdTo,
+    String? osType,
   }) async {
     final data = await _request(
       'GET',
@@ -115,6 +118,8 @@ class ApiClient {
         if (createdFrom != null && createdFrom.isNotEmpty)
           'createdFrom': createdFrom,
         if (createdTo != null && createdTo.isNotEmpty) 'createdTo': createdTo,
+        // 系统筛选只对钢琴视奏生效（2.11.4）：IOS / ANDROID / UNKNOWN。
+        if (osType != null && osType.isNotEmpty) 'osType': osType,
       },
     );
     return PageResult.fromJson(asMap(data), BackendUserListItem.fromJson);
@@ -1087,6 +1092,50 @@ class ApiClient {
       query: query,
     );
     return PageResult.fromJson(asMap(data), SolfeggioAdminSong.fromJson);
+  }
+
+  /// 导入状态条：`GET /api/admin/solfeggio/score-imports/summary`（2.11.1），
+  /// AD-01 打开和每 60 秒刷新时调用。
+  Future<SolfeggioImportSummary> solfeggioImportSummary() async {
+    final data = await _request(
+      'GET',
+      '/api/admin/solfeggio/score-imports/summary',
+    );
+    return SolfeggioImportSummary.fromJson(asMap(data));
+  }
+
+  /// 导入任务列表：`GET /api/admin/solfeggio/score-imports`（2.11.2），
+  /// 按创建时间倒序分页；`filter` 取值外或 `pageSize` 超范围返回 -400。
+  Future<PageResult<SolfeggioImportTaskItem>> solfeggioImportTasks({
+    SolfeggioImportFilter filter = SolfeggioImportFilter.all,
+    String? userId,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/solfeggio/score-imports',
+      query: {
+        'filter': filter.apiValue,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        'page': page,
+        'pageSize': pageSize,
+      },
+    );
+    return PageResult.fromJson(asMap(data), SolfeggioImportTaskItem.fromJson);
+  }
+
+  /// 数据概览：`GET /api/admin/solfeggio/overview`（2.11.3），AD-02 进页和切换区间时调用；
+  /// `range` 取值外返回 -400“区间无效”。
+  Future<SolfeggioOverview> solfeggioOverview(
+    SolfeggioOverviewRange range,
+  ) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/solfeggio/overview',
+      query: {'range': range.apiValue},
+    );
+    return SolfeggioOverview.fromJson(asMap(data), requested: range);
   }
 
   Future<SolfeggioCatalogSummary> solfeggioCatalogSummary() async {
