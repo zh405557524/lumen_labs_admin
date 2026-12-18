@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 const sidebarColor = Color(0xFFFFFFFF);
 const pageBackground = Color(0xFFF5F7FB);
@@ -407,12 +408,16 @@ class FilterTextField extends StatelessWidget {
     required this.hint,
     this.width = 240,
     this.keyboardType,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
   final String hint;
   final double width;
   final TextInputType? keyboardType;
+
+  /// 可选输入限制，例如只允许数字的用户号输入框。
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -422,6 +427,7 @@ class FilterTextField extends StatelessWidget {
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
         decoration: InputDecoration(hintText: hint),
       ),
     );
@@ -437,6 +443,7 @@ class LabeledFilterTextField extends StatelessWidget {
     this.helper,
     this.width = 240,
     this.keyboardType,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -445,6 +452,9 @@ class LabeledFilterTextField extends StatelessWidget {
   final String? helper;
   final double width;
   final TextInputType? keyboardType;
+
+  /// 可选输入限制，透传给内部输入框。
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -480,6 +490,7 @@ class LabeledFilterTextField extends StatelessWidget {
             hint: hint ?? label,
             width: width,
             keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
           ),
         ],
       ),

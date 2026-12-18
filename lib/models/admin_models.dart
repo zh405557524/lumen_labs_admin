@@ -20,6 +20,9 @@ enum AdminSection {
 
   /// 钢琴视奏曲库和谱面管理。
   solfeggioCatalog,
+
+  /// 钢琴视奏导入任务监控（AD-01），只读。
+  solfeggioImportTasks,
   feedback,
   smsDebug,
   versionUpdate,

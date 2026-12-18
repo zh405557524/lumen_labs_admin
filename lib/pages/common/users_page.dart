@@ -727,6 +727,34 @@ class _UserPager extends StatelessWidget {
   }
 }
 
+/// 从其他页面（如钢琴视奏导入任务页）按用户号打开用户详情侧栏。
+///
+/// 只有用户号和昵称时用占位列表项打开，侧栏内部会按用户号重新读取完整详情。
+Future<void> showUserDetailDrawer(
+  BuildContext context, {
+  required AdminRepository repository,
+  required String userId,
+  String? nickname,
+  VoidCallback? onChanged,
+}) {
+  return showRightDrawer<void>(
+    context,
+    width: 420,
+    child: _UserDetailDrawer(
+      repository: repository,
+      user: BackendUserListItem(
+        id: userId,
+        nickname: nickname,
+        availablePoints: 0,
+        frozenPoints: 0,
+        vipStatus: 'NONE',
+        orderCount: 0,
+      ),
+      onChanged: onChanged ?? () {},
+    ),
+  );
+}
+
 class _UserDetailDrawer extends StatefulWidget {
   const _UserDetailDrawer({
     required this.repository,
