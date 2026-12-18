@@ -196,6 +196,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 FeedbackType.bug: '问题反馈',
                 FeedbackType.complaint: '投诉',
                 FeedbackType.other: '其他',
+                FeedbackType.songReport: '举报',
               }),
               onChanged: (value) => setState(() => type = value),
             ),
@@ -378,6 +379,11 @@ class _TypeTag extends StatelessWidget {
         label: '其他',
         color: const Color(0xFF6B7280),
         bgColor: const Color(0xFFF3F4F6),
+      ),
+      FeedbackType.songReport => (
+        label: '举报',
+        color: const Color(0xFFB91C1C),
+        bgColor: const Color(0xFFFEE2E2),
       ),
     };
     return Container(
@@ -571,6 +577,7 @@ class _FeedbackDetailDialogState extends State<_FeedbackDetailDialog> {
                         FeedbackType.bug => '问题反馈',
                         FeedbackType.complaint => '投诉',
                         FeedbackType.other => '其他',
+                        FeedbackType.songReport => '举报',
                       },
                     ),
                     _DetailRow(
