@@ -1486,7 +1486,7 @@ class ApiClient {
     return MelodeerConfigValue.fromJson(asMap(data));
   }
 
-  /// 读 MV 配置、提示词和当前 MV 价格（只读）：`GET /api/admin/song/mv-settings`。
+  /// 读 MV 配置、提示词，以及当前 MV 价格、计费项当前价、出视频场景的模型（只读）：`GET /api/admin/song/mv-settings`。
   Future<MelodeerMvSettingsValue> melodeerMvSettings() async {
     final data = await _request('GET', '/api/admin/song/mv-settings');
     return MelodeerMvSettingsValue.fromJson(asMap(data));
@@ -1548,7 +1548,7 @@ class ApiClient {
     return '${asMap(data)['url'] ?? ''}';
   }
 
-  /// 判某段不通过：`POST /api/admin/song/mvs/{id}/segments/{segmentNo}/reject`，返回判完后的详情。
+  /// 判某段不通过（整条 MV 下架、所有积分退回）：`POST /api/admin/song/mvs/{id}/segments/{segmentNo}/reject`，返回判完后的详情。
   Future<MelodeerMvDetail> rejectMelodeerMvSegment({
     required String id,
     required int segmentNo,
@@ -1562,7 +1562,7 @@ class ApiClient {
     return MelodeerMvDetail.fromJson(asMap(data));
   }
 
-  /// 人工终止 MV（按时长结算或退回一次，后端算钱）：`POST /api/admin/song/mvs/{id}/terminate`。
+  /// 人工终止 MV（没完成的全额退回，后端算钱）：`POST /api/admin/song/mvs/{id}/terminate`。
   Future<MelodeerMvDetail> terminateMelodeerMv({
     required String id,
     required String reason,

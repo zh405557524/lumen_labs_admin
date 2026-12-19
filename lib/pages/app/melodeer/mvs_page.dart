@@ -10,7 +10,8 @@ import 'melodeer_media_stub.dart'
     if (dart.library.js_interop) 'melodeer_media_web.dart';
 import 'melodeer_ui.dart';
 
-/// 小鹿写歌 MV 任务页：列表、筛选、分页；详情抽屉看积分、渠道、每段状态和每次出图出视频，可试看、人工终止、判某段不通过。
+/// 小鹿写歌 MV 任务页：列表、筛选、分页；详情抽屉看清晰度、想法、剧本、积分、渠道、每段镜头和状态、每次出图出视频
+/// （含请求要点），可试看、人工终止、判某段不通过。
 class MelodeerMvsPage extends StatefulWidget {
   const MelodeerMvsPage({super.key, required this.repository});
 
@@ -260,6 +261,22 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// 看某段当前采用的整张多宫格图（照试看取地址）。
+  Future<void> _previewSegmentImage(
+    MelodeerMvDetail detail,
+    MelodeerMvSegment segment,
+  ) async {
+    MelodeerMvGeneration? image;
+    for (final generation in detail.generations) {
+      if (generation.id == segment.imageGenerationId) image = generation;
+    }
+    if (image == null || !image.hasMedia) {
+      _toast('第 ${segment.segmentNo} 段还没有存下的多宫格图');
+      return;
+    }
+    await _preview(image);
+  }
+
   Future<void> _preview(MelodeerMvGeneration generation) async {
     setState(() => busy = 'g${generation.id}');
     try {
@@ -273,9 +290,12 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
         await showDialog<void>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text('第 ${generation.segmentNo ?? '-'} 段分镜图'),
+            title: Text(
+              '第 ${generation.segmentNo ?? '-'} 段多宫格图'
+              '${generation.requestSummary == null ? '' : '（${generation.requestSummary}）'}',
+            ),
             content: SizedBox(
-              width: 480,
+              width: 720,
               child: Image.network(
                 url,
                 fit: BoxFit.contain,
@@ -313,8 +333,7 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
     final confirmed = await confirmMelodeerAction(
       context,
       title: '确认判不通过',
-      message:
-          '没结算：这段标为内容未通过审核，用户可重做或用分镜图顶上；已结算：这段改为分镜图顶上，不退 MV 的积分。正在付费重做的段会退回这次重做。\n原因：$reason',
+      message: '整条 MV 会下架，这条 MV 收过的积分全部退回给用户（含付费重做）。\n原因：$reason',
       confirmLabel: '确认不通过',
       danger: true,
     );
@@ -349,7 +368,7 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
       context,
       title: '确认终止',
       message:
-          '确认终止 MV ${widget.mvId}？终止后不能恢复。\n没有视频的片段按时长退回一次；分镜阶段和“等你确认”时终止全额退回；已结算过又在重做的只取消正在进行的重做、退回这次，MV 仍是已完成。\n原因：$reason',
+          '确认终止 MV ${widget.mvId}？终止后不能恢复。\n积分全部退回（已结算过又在重做的只取消正在进行的重做、退回这次，MV 仍是已完成）。\n原因：$reason',
       confirmLabel: '确认终止',
       danger: true,
     );
@@ -431,9 +450,12 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
           DetailRow('作品 / 版本:', '${mv.workId} / 版本 ${mv.trackOrder ?? '-'}'),
           DetailRow('歌名:', mv.songTitle ?? '-'),
           DetailRow('风格:', mv.styleCode ?? '-'),
+          DetailRow('清晰度:', _qualityLabel(detail.field('qualityTier'))),
+          DetailRow('用户写的想法:', detail.field('userIdea') ?? '-'),
+          DetailRow('语言:', detail.field('language') ?? '-'),
           DetailRow(
             '取歌:',
-            '从 ${formatDurationMs(_int(detail.raw['startMs']))} 起 ${formatDurationMs(_int(detail.raw['durationMs']))}，${mv.segmentCount ?? '-'} 段 × ${detail.raw['segmentSeconds'] ?? '-'} 秒',
+            '从 ${formatDurationMs(_int(detail.raw['startMs']))} 起 ${formatDurationMs(_int(detail.raw['durationMs']))}，${mv.segmentCount ?? '-'} 段（模型一次最长 ${detail.raw['segmentSeconds'] ?? '-'} 秒）',
           ),
           DetailRow('画面版本:', '${detail.raw['mediaVersion'] ?? '-'}'),
           DetailRow('失败原因:', detail.field('failureReason') ?? '-'),
@@ -493,6 +515,7 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
           ),
         ],
       ),
+      _scriptSection(detail.script),
       DetailSection(
         title: '每一段（${detail.segments.length}）',
         children: [
@@ -500,11 +523,12 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
             const EmptyState(label: '还没有拆好段')
           else
             AdminDataTable(
-              minWidth: 1000,
+              minWidth: 1200,
               columns: const [
                 '段号',
                 '时间',
                 '歌词',
+                '镜头（格号　画面说明）',
                 '图',
                 '视频',
                 '失败原因',
@@ -532,6 +556,25 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
                         ),
                       ),
                       DataCell(
+                        SizedBox(
+                          width: 240,
+                          child: Text(
+                            segment.shots.isEmpty
+                                ? '-'
+                                : [
+                                    '${segment.cellCount ?? segment.shots.length} 格',
+                                    for (
+                                      var i = 0;
+                                      i < segment.shots.length;
+                                      i++
+                                    )
+                                      if (segment.shots[i].caption != null)
+                                        '${i + 1}　${segment.shots[i].caption}',
+                                  ].join('\n'),
+                          ),
+                        ),
+                      ),
+                      DataCell(
                         Text(
                           melodeerLabel(
                             melodeerMvImageLabels,
@@ -550,11 +593,18 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
                       DataCell(Text(segment.failureReason ?? '-')),
                       DataCell(Text(segment.rejectedByAdminId ?? '-')),
                       actionCell([
-                        if (canRejectMelodeerMvSegment(
-                          mv.status,
-                          segment.videoStatus,
-                          mv.settleStatus,
-                        ))
+                        if (segment.imageGenerationId != null)
+                          TextButton(
+                            onPressed: busy == null
+                                ? () => _previewSegmentImage(detail, segment)
+                                : null,
+                            child: Text(
+                              busy == 'g${segment.imageGenerationId}'
+                                  ? '取地址中…'
+                                  : '看多宫格图',
+                            ),
+                          ),
+                        if (canRejectMelodeerMvSegment(mv.status))
                           TextButton(
                             style: TextButton.styleFrom(
                               foregroundColor: const Color(0xFFE11D48),
@@ -580,13 +630,14 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
             const EmptyState(label: '还没有记录')
           else
             AdminDataTable(
-              minWidth: 1100,
+              minWidth: 1300,
               columns: const [
                 '段号',
                 '类型',
                 '触发',
                 '状态',
                 '渠道 / 模型',
+                '请求要点',
                 '耗时',
                 '失败原因',
                 '试看',
@@ -616,6 +667,12 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
                       DataCell(
                         Text(
                           '${generation.provider ?? '-'}\n${generation.model ?? '-'}',
+                        ),
+                      ),
+                      DataCell(
+                        SizedBox(
+                          width: 200,
+                          child: Text(generation.requestSummary ?? '-'),
                         ),
                       ),
                       DataCell(
@@ -655,6 +712,59 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
         ],
       ),
     ];
+  }
+
+  /// 剧本：故事线一段文字，镜头表（序号、时间、歌词、画面说明、英文画面描述、是否副歌）。
+  Widget _scriptSection(MelodeerMvScript? script) {
+    return DetailSection(
+      title: '剧本（${script?.shots.length ?? 0} 个镜头）',
+      children: [
+        if (script == null)
+          const EmptyState(label: '还没有剧本')
+        else ...[
+          DetailRow('故事线:', script.storyline ?? '-'),
+          if (script.shots.isEmpty)
+            const EmptyState(label: '剧本里没有镜头')
+          else
+            AdminDataTable(
+              minWidth: 1100,
+              columns: const ['序号', '时间', '歌词', '画面说明', '英文画面描述', '副歌'],
+              rows: [
+                for (final shot in script.shots)
+                  DataRow(
+                    cells: [
+                      DataCell(Text('${shot.shotNo ?? '-'}')),
+                      DataCell(
+                        Text(
+                          '${formatDurationMs(shot.startMs)}–${formatDurationMs(shot.endMs)}',
+                        ),
+                      ),
+                      DataCell(
+                        SizedBox(width: 180, child: Text(shot.lyric ?? '-')),
+                      ),
+                      DataCell(
+                        SizedBox(width: 160, child: Text(shot.caption ?? '-')),
+                      ),
+                      DataCell(
+                        SizedBox(
+                          width: 320,
+                          child: Text(shot.visualPrompt ?? '-'),
+                        ),
+                      ),
+                      DataCell(Text(shot.chorus ? '是' : '否')),
+                    ],
+                  ),
+              ],
+            ),
+        ],
+      ],
+    );
+  }
+
+  String _qualityLabel(String? tier) {
+    if (tier == null) return '-';
+    final label = melodeerMvQualityTiers[tier];
+    return label == null ? tier : '$label（$tier）';
   }
 
   int? _int(Object? value) => (value as num?)?.toInt();

@@ -3,7 +3,8 @@ import 'package:lumen_labs_admin/models/admin_models.dart';
 import 'package:lumen_labs_admin/models/melodeer_models.dart';
 import 'package:lumen_labs_admin/pages/shell_page.dart';
 
-/// 小鹿写歌 v1.1.0 后台（M08）逻辑测试：情景写歌配置、MV 配置、MV 判不通过判定、参数设置和任务详情解析、菜单。
+/// 小鹿写歌 v1.1.0 后台（M08、M11 MV 改版）逻辑测试：情景写歌配置、MV 配置（含视频模型参数）、MV 判不通过判定、
+/// 参数设置和任务详情解析、MV 详情（剧本、镜头、请求要点）、菜单。
 void main() {
   Map<String, dynamic> scenarioJson() => {
     'scenarios': [
@@ -160,7 +161,6 @@ void main() {
     Map<String, dynamic> settingsJson() => {
       'enabled': true,
       'maxSeconds': 30,
-      'segmentSeconds': 5,
       'storyboardFeePoints': 20,
       'freeRedraws': 5,
       'freeRetriesPerSegment': 0,
@@ -168,6 +168,41 @@ void main() {
       'segmentTimeoutMinutes': 30,
       'maxParallelSegments': 3,
       'saveToAlbumEnabled': false,
+      'defaultQualityTier': 'FHD',
+      'ideaMaxChars': 200,
+      'videoModels': [
+        {
+          'provider': 'drawstar',
+          'model': 'wan3.0-video',
+          'durations': '2-30',
+          'maxCells': 6,
+          'tiers': [
+            {
+              'tier': 'SD',
+              'resolution': '480P',
+              'chargeItemCode': 'melodeer.mv.sd',
+            },
+            {
+              'tier': 'HD',
+              'resolution': '720P',
+              'chargeItemCode': 'melodeer.mv.hd',
+            },
+          ],
+        },
+        {
+          'provider': 'kie',
+          'model': 'minimax-h3/reference-to-video',
+          'durations': '4-15',
+          'maxCells': 4,
+          'tiers': [
+            {
+              'tier': 'FHD',
+              'resolution': '2K',
+              'chargeItemCode': 'melodeer.mv.fhd',
+            },
+          ],
+        },
+      ],
       'styles': [
         {
           'code': 'warm',
@@ -196,9 +231,50 @@ void main() {
         'promptsConfigured': true,
         'chargeItemCode': 'melodeer.mv',
         'pricePoints': null,
+        'chargeItemPrices': {
+          'melodeer.mv.hd': {
+            'name': '高清',
+            'unitType': 'PER_REQUEST',
+            'points': 150,
+            'enabled': true,
+          },
+          'melodeer.mv.fhd': {
+            'name': '超清',
+            'unitType': 'PER_REQUEST',
+            'points': 300,
+            'enabled': false,
+          },
+        },
+        'videoSceneModels': [
+          {
+            'provider': 'drawstar',
+            'model': 'wan3.0-video',
+            'name': '万相 3.0',
+            'enabled': true,
+            'isDefault': true,
+          },
+          {
+            'provider': 'kie',
+            'model': 'minimax-h3/reference-to-video',
+            'name': null,
+            'enabled': false,
+            'isDefault': false,
+          },
+        ],
         'updatedAt': '2026-12-18T10:00:00',
       });
       expect(value.pricePoints, isNull);
+      expect(value.chargeItemPrices['melodeer.mv.hd']!.label, '150 积分');
+      expect(value.chargeItemPrices['melodeer.mv.fhd']!.label, '停用');
+      expect(value.defaultVideoModel!.key, 'drawstar|wan3.0-video');
+      expect(
+        value.videoSceneModels[0].label,
+        '万相 3.0（drawstar / wan3.0-video） · 默认',
+      );
+      expect(
+        value.videoSceneModels[1].label,
+        'minimax-h3/reference-to-video（kie / minimax-h3/reference-to-video） · 停用',
+      );
       expect(value.settingsConfigured, isFalse);
       expect(value.prompts['video'], 'v');
       expect(value.settings.styles.map((s) => s.code), ['dreamy', 'warm']);
@@ -207,17 +283,78 @@ void main() {
       expect(out['freeRetriesPerSegment'], 0);
       expect((out['styles'] as List).map((s) => s['sortOrder']), [1, 2]);
       expect((out['styles'] as List)[1]['name'], {'en': 'Warm'});
+      expect(out.containsKey('segmentSeconds'), isFalse);
+      expect(out['defaultQualityTier'], 'FHD');
+      expect(out['ideaMaxChars'], 200);
       expect(value.settings.localProblem(), isNull);
+    });
+
+    test('视频模型行的序列化：按档读进三列，空档不发，再读回来一样', () {
+      final settings = MelodeerMvSettings.fromJson(settingsJson());
+      final wan = settings.videoModels[0];
+      expect(wan.key, 'drawstar|wan3.0-video');
+      expect(wan.tiers['SD']!.resolution, '480P');
+      expect(wan.tiers['FHD']!.isEmpty, isTrue);
+      final h3 = settings.videoModels[1];
+      expect(h3.tiers['SD']!.isEmpty, isTrue);
+      expect(h3.tiers['FHD']!.chargeItemCode, 'melodeer.mv.fhd');
+      final out = settings.toJson();
+      expect(out['videoModels'], settingsJson()['videoModels']);
+      // 页面上改：H3 加一档高清、两边有空白
+      h3.tiers['HD']!
+        ..resolution = ' 768P '
+        ..chargeItemCode = 'melodeer.mv.hd';
+      h3.durations = ' 4-15 ';
+      final row = settings.toJson()['videoModels'][1] as Map<String, dynamic>;
+      expect(row['durations'], '4-15');
+      expect(row['tiers'], [
+        {
+          'tier': 'HD',
+          'resolution': '768P',
+          'chargeItemCode': 'melodeer.mv.hd',
+        },
+        {
+          'tier': 'FHD',
+          'resolution': '2K',
+          'chargeItemCode': 'melodeer.mv.fhd',
+        },
+      ]);
+      // 旧配置（没有 videoModels、没有默认清晰度）读成空列表和高清
+      final old = MelodeerMvSettings.fromJson({'segmentSeconds': 5});
+      expect(old.videoModels, isEmpty);
+      expect(old.defaultQualityTier, 'HD');
+      expect(old.toJson()['videoModels'], isEmpty);
+      expect(old.toJson().containsKey('segmentSeconds'), isFalse);
+    });
+
+    test('时长写法：a-b（2 ≤ a ≤ b ≤ 60）或逗号分隔的正整数', () {
+      for (final ok in ['2-30', '4 - 15', '5,10', '5', '6, 10']) {
+        expect(melodeerMvDurationsValid(ok), isTrue, reason: ok);
+      }
+      for (final bad in ['1-30', '2-61', '30-2', '5,x', '0,5', '', '-', '2-']) {
+        expect(melodeerMvDurationsValid(bad), isFalse, reason: bad);
+      }
     });
 
     test('localProblem 查出各项越界', () {
       MelodeerMvSettings fresh() => MelodeerMvSettings.fromJson(settingsJson());
       final cases = <String, void Function(MelodeerMvSettings)>{
         '最长秒数': (s) => s.numbers['maxSeconds'] = 61,
-        '每段秒数要填': (s) => s.numbers['segmentSeconds'] = 0,
-        '每段秒数不能大于最长秒数': (s) => s
-          ..numbers['maxSeconds'] = 5
-          ..numbers['segmentSeconds'] = 6,
+        '想法最多几个字': (s) => s.numbers['ideaMaxChars'] = 501,
+        '默认清晰度': (s) => s.defaultQualityTier = 'UHD',
+        '视频模型第 2 行：没选模型': (s) => s.videoModels[1].model = '',
+        '视频模型第 2 行：drawstar / wan3.0-video 和前面的行重复': (s) => s.videoModels[1]
+          ..provider = 'drawstar'
+          ..model = 'wan3.0-video',
+        '视频模型第 1 行：时长要写成': (s) => s.videoModels[0].durations = '1-30',
+        '视频模型第 1 行：最多几格要填 1～6': (s) => s.videoModels[0].maxCells = 7,
+        '视频模型第 2 行：至少要配一档清晰度': (s) =>
+            s.videoModels[1].tiers['FHD']!.chargeItemCode =
+                s.videoModels[1].tiers['FHD']!.resolution = '',
+        '视频模型第 1 行：标清没填清晰度参数': (s) =>
+            s.videoModels[0].tiers['SD']!.resolution = ' ',
+        '视频模型第 1 行：高清没选计费项': (s) =>
+            s.videoModels[0].tiers['HD']!.chargeItemCode = '',
         '分镜费': (s) => s.numbers['storyboardFeePoints'] = 10001,
         '免费换图次数': (s) => s.numbers['freeRedraws'] = 51,
         '每段免费重做上限': (s) => s.numbers['freeRetriesPerSegment'] = 21,
@@ -261,33 +398,9 @@ void main() {
     }
   });
 
-  test('判某段不通过：MV 在生成中 / 待合成 / 已完成；没结算时排队、生成中、失败、已出视频的段能判，已结算只有已出视频的段', () {
-    const videoStatuses = [
-      'WAITING',
-      'GENERATING',
-      'READY',
-      'FAILED',
-      'REJECTED',
-      'USE_IMAGE',
-    ];
-    for (final settle in const ['NONE', 'SETTLED', 'REFUNDED']) {
-      for (final mv in mvStatuses) {
-        for (final video in videoStatuses) {
-          final mvOk = {
-            'GENERATING',
-            'READY_TO_COMPOSE',
-            'COMPLETED',
-          }.contains(mv);
-          final videoOk = settle == 'NONE'
-              ? {'WAITING', 'GENERATING', 'FAILED', 'READY'}.contains(video)
-              : video == 'READY';
-          expect(
-            canRejectMelodeerMvSegment(mv, video, settle),
-            mvOk && videoOk,
-            reason: '$settle $mv $video',
-          );
-        }
-      }
+  test('判某段不通过：任何状态都能判（整条下架），已下架（已终止）的不显示', () {
+    for (final mv in mvStatuses) {
+      expect(canRejectMelodeerMvSegment(mv), mv != 'TERMINATED', reason: mv);
     }
   });
 
@@ -308,9 +421,15 @@ void main() {
     expect(detail('COMPLETED', null).outcome, isNull);
     expect(
       melodeerMvTerminateMessage(
-        detail('TERMINATED', {'action': 'TERMINATED', 'refundedPoints': 53}),
+        detail('TERMINATED', {'action': 'TERMINATED', 'refundedPoints': 80}),
       ),
-      '已终止：结算 27、退回 53',
+      '已终止，退回 80 积分',
+    );
+    expect(
+      melodeerMvTerminateMessage(
+        detail('TERMINATED', {'action': 'TERMINATED', 'refundedPoints': 0}),
+      ),
+      '已终止，没有要退的积分',
     );
     expect(
       melodeerMvTerminateMessage(
@@ -320,15 +439,15 @@ void main() {
     );
     expect(
       melodeerMvRejectMessage(
-        detail('GENERATING', {'action': 'REJECTED', 'refundedPoints': 14}),
+        detail('TERMINATED', {'action': 'REJECTED', 'refundedPoints': 94}),
       ),
-      '已判不通过，退回 14 积分',
+      '已判不通过，整条 MV 已下架，退回 94 积分',
     );
     expect(
       melodeerMvRejectMessage(
-        detail('GENERATING', {'action': 'REJECTED', 'refundedPoints': 0}),
+        detail('TERMINATED', {'action': 'REJECTED', 'refundedPoints': 0}),
       ),
-      '已判不通过，积分没变',
+      '已判不通过，整条 MV 已下架，没有要退的积分',
     );
   });
 
@@ -385,7 +504,7 @@ void main() {
         'deleted': true,
       },
       'segments': [
-        {'segmentNo': 1, 'imageStatus': 'READY', 'videoStatus': 'USE_IMAGE'},
+        {'segmentNo': 1, 'imageStatus': 'READY', 'videoStatus': 'REJECTED'},
       ],
       'generations': [
         {
@@ -402,9 +521,87 @@ void main() {
     expect(detail.mv.refundedPoints, 53);
     expect(detail.mv.deleted, isTrue);
     expect(detail.field('videoModel'), 'video-m');
-    expect(detail.segments.single.videoStatus, 'USE_IMAGE');
+    expect(detail.segments.single.videoStatus, 'REJECTED');
+    expect(detail.segments.single.shots, isEmpty);
+    expect(detail.segments.single.cellCount, isNull);
     expect(detail.generations.single.isImage, isFalse);
     expect(detail.generations.single.hasMedia, isTrue);
+    expect(detail.generations.single.requestSummary, isNull);
+    expect(detail.script, isNull);
+  });
+
+  test('MV 详情的剧本、每段镜头和格数、请求要点按后端字段解析', () {
+    final shot = {
+      'shotNo': 1,
+      'startMs': 0,
+      'endMs': 2500,
+      'lyric': '第一句',
+      'caption': '海边日落',
+      'visualPrompt': 'sunset beach',
+      'chorus': true,
+    };
+    final detail = MelodeerMvDetail.fromJson({
+      'mv': {
+        'id': '6',
+        'status': 'AWAITING_CONFIRM',
+        'qualityTier': 'FHD',
+        'userIdea': '温暖一点',
+        'language': 'zh-Hans',
+        'script': {
+          'storyline': '一家人在海边',
+          'shots': [shot],
+        },
+      },
+      'segments': [
+        {
+          'segmentNo': 1,
+          'imageStatus': 'READY',
+          'videoStatus': 'WAITING',
+          'imageGenerationId': '11',
+          'shots': [shot],
+          'cellCount': 1,
+        },
+      ],
+      'generations': [
+        {
+          'id': '11',
+          'segmentNo': 1,
+          'kind': 'IMAGE',
+          'status': 'SUCCEEDED',
+          'hasMedia': true,
+          'requestParams': {
+            'layout': '1x1',
+            'cells': 1,
+            'width': 1080,
+            'height': 1920,
+          },
+        },
+        {
+          'id': '12',
+          'segmentNo': 1,
+          'kind': 'VIDEO',
+          'status': 'SUBMITTED',
+          'requestParams': {
+            'durationSeconds': 5,
+            'resolution': '1080P',
+            'aspectRatio': '9:16',
+            'referenceImages': 1,
+          },
+        },
+      ],
+    });
+    expect(detail.field('qualityTier'), 'FHD');
+    expect(detail.field('userIdea'), '温暖一点');
+    expect(detail.field('language'), 'zh-Hans');
+    expect(detail.script!.storyline, '一家人在海边');
+    expect(detail.script!.shots.single.chorus, isTrue);
+    expect(detail.script!.shots.single.visualPrompt, 'sunset beach');
+    final segment = detail.segments.single;
+    expect(segment.imageGenerationId, '11');
+    expect(segment.cellCount, 1);
+    expect(segment.shots.single.caption, '海边日落');
+    expect(detail.generations[0].requestSummary, '画布 1080×1920 · 1 格 · 排法 1x1');
+    expect(detail.generations[1].requestSummary, '5 秒 · 清晰度 1080P · 参考图 1 张');
   });
 
   test('情景写歌、MV 配置、MV 任务只在小鹿写歌菜单里', () {
