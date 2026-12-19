@@ -7,7 +7,7 @@ import '../../../models/melodeer_models.dart';
 import '../../page_helpers.dart';
 import 'melodeer_ui.dart';
 
-/// 小鹿写歌 MV 配置页：总开关、保存到相册、8 个数字项、画面风格、三段提示词；顶部只读显示当前 MV 价格。
+/// 小鹿写歌 MV 配置页：总开关、保存到相册、默认清晰度、数字项、视频模型参数、画面风格、三段提示词；顶部只读显示当前 MV 价格。
 ///
 /// 取值范围见 data-model 3.6 和后端校验；价格在共用“积分计费”页改计费项，出图、出视频模型在“AI 模型配置”页切换。
 /// 保存只影响之后新建的 MV。
@@ -166,8 +166,8 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
           ),
           child: Text(
             price == null
-                ? '没配价格，MV 不开放（计费项 ${loaded.chargeItemCode}，改价去“积分计费”页；出图、出视频模型在“AI 模型配置”页切换）'
-                : '当前一条 MV $price 积分（计费项 ${loaded.chargeItemCode}，改价去“积分计费”页；出图、出视频模型在“AI 模型配置”页切换）',
+                ? '报不出价，MV 不开放（默认出视频模型在下面“视频模型参数”里没有一行，或默认清晰度和其他档的计费项都停用、不存在；改价去“积分计费”页，切模型去“AI 模型配置”页）'
+                : '当前一条 MV $price 积分（默认清晰度在默认出视频模型上的计费项价；改价去“积分计费”页，切模型去“AI 模型配置”页）',
             style: TextStyle(
               color: price == null ? const Color(0xFFB91C1C) : inkColor,
               fontWeight: FontWeight.w700,
@@ -214,6 +214,34 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
                 spacing: 18,
                 runSpacing: 18,
                 children: [
+                  SizedBox(
+                    width: 220,
+                    child: DropdownButtonFormField<String>(
+                      key: ValueKey('$generation-defaultQualityTier'),
+                      initialValue:
+                          melodeerMvQualityTiers.containsKey(
+                            settings.defaultQualityTier,
+                          )
+                          ? settings.defaultQualityTier
+                          : null,
+                      decoration: const InputDecoration(
+                        labelText: '默认清晰度',
+                        helperText: 'App 上默认选中的档',
+                      ),
+                      items: [
+                        for (final entry in melodeerMvQualityTiers.entries)
+                          DropdownMenuItem(
+                            value: entry.key,
+                            child: Text('${entry.value}（${entry.key}）'),
+                          ),
+                      ],
+                      onChanged: saving
+                          ? null
+                          : (v) => setState(
+                              () => settings.defaultQualityTier = v ?? 'HD',
+                            ),
+                    ),
+                  ),
                   for (final field in melodeerMvNumberFields)
                     SizedBox(
                       width: 220,
@@ -235,6 +263,44 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
                     ),
                 ],
               ),
+            ],
+          ),
+        ),
+        ShellCard(
+          title: '视频模型参数（${settings.videoModels.length}）',
+          trailing: SecondaryActionButton(
+            label: '新增一行',
+            icon: Icons.add,
+            onPressed: saving
+                ? null
+                : () => setState(
+                    () => settings.videoModels.add(MelodeerMvVideoModel()),
+                  ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                '后台切模型在 AI 模型页把 melodeer.mv.video 的默认改掉；这里配每个模型怎么出 MV。默认模型在这里没有参数时 MV 不开放。',
+                style: TextStyle(color: mutedText, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                loaded.defaultVideoModel == null
+                    ? 'AI 模型页 melodeer.mv.video 场景现在没有默认模型。'
+                    : '现在的默认模型：${loaded.defaultVideoModel!.label}'
+                          '${settings.videoModels.any((row) => row.key == loaded.defaultVideoModel!.key) ? '' : '（这里还没有它的参数）'}',
+                style: const TextStyle(
+                  color: mutedText,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (settings.videoModels.isEmpty)
+                const EmptyState(label: '没有视频模型参数（MV 不开放）')
+              else
+                for (var i = 0; i < settings.videoModels.length; i++)
+                  _videoModelRow(loaded, settings.videoModels, i),
             ],
           ),
         ),
@@ -376,6 +442,184 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
         ],
       ),
     );
+  }
+
+  /// 视频模型参数的一行：模型、时长、最多几格，标清 / 高清 / 超清三列（清晰度参数 + 计费项和当前价）。
+  Widget _videoModelRow(
+    MelodeerMvSettingsValue loaded,
+    List<MelodeerMvVideoModel> rows,
+    int index,
+  ) {
+    final row = rows[index];
+    final key = '$generation-video-${identityHashCode(row)}';
+    final sceneKeys = loaded.videoSceneModels.map((m) => m.key).toSet();
+    return Container(
+      key: ValueKey(key),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFE4E7EC)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                SizedBox(
+                  width: 420,
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('$key-model'),
+                    isExpanded: true,
+                    initialValue: row.provider.trim().isEmpty ? null : row.key,
+                    decoration: InputDecoration(
+                      labelText: '第 ${index + 1} 行 · 模型',
+                    ),
+                    items: [
+                      for (final model in loaded.videoSceneModels)
+                        DropdownMenuItem(
+                          value: model.key,
+                          child: Text(
+                            model.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      if (row.provider.trim().isNotEmpty &&
+                          !sceneKeys.contains(row.key))
+                        DropdownMenuItem(
+                          value: row.key,
+                          child: Text(
+                            '${row.provider} / ${row.model} · 不在出视频场景里',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      final parts = value.split('|');
+                      setState(() {
+                        row.provider = parts.first;
+                        row.model = parts.sublist(1).join('|');
+                      });
+                    },
+                  ),
+                ),
+                _text(
+                  '$key-durations',
+                  '时长（秒，如 2-30、5,10）',
+                  row.durations,
+                  190,
+                  (v) => row.durations = v,
+                ),
+                _text(
+                  '$key-cells',
+                  '最多几格（1～6）',
+                  row.maxCells == null ? '' : '${row.maxCells}',
+                  130,
+                  (v) => row.maxCells = int.tryParse(v.trim()),
+                ),
+                for (final entry in melodeerMvQualityTiers.entries)
+                  _tierCell(loaded, key, entry.key, entry.value, row),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: '删除这一行',
+            color: const Color(0xFFE11D48),
+            onPressed: () => _deleteVideoModel(rows, index),
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 一档：清晰度参数 + 计费项下拉（旁边显示当前价）；两项都空表示这个模型没有这档。
+  Widget _tierCell(
+    MelodeerMvSettingsValue loaded,
+    String rowKey,
+    String tier,
+    String label,
+    MelodeerMvVideoModel row,
+  ) {
+    final param = row.tiers[tier]!;
+    final code = param.chargeItemCode.trim();
+    final price = loaded.chargeItemPrices[code];
+    return Container(
+      width: 300,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '$label（$tier）· 留空表示没有这档',
+            style: const TextStyle(fontWeight: FontWeight.w900),
+          ),
+          TextFormField(
+            key: ValueKey('$rowKey-$tier-resolution'),
+            initialValue: param.resolution,
+            onChanged: (v) => param.resolution = v,
+            decoration: const InputDecoration(labelText: '清晰度参数（如 720P、768P）'),
+          ),
+          DropdownButtonFormField<String>(
+            key: ValueKey('$rowKey-$tier-charge'),
+            isExpanded: true,
+            initialValue: code,
+            decoration: InputDecoration(
+              labelText: '计费项',
+              helperText: code.isEmpty
+                  ? null
+                  : price == null
+                  ? '当前价：计费项不存在'
+                  : '当前价：${price.label}',
+            ),
+            items: [
+              const DropdownMenuItem(value: '', child: Text('不配这档')),
+              for (final entry in loaded.chargeItemPrices.entries)
+                DropdownMenuItem(
+                  value: entry.key,
+                  child: Text(
+                    '${entry.key}（${entry.value.label}）',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              if (code.isNotEmpty && price == null)
+                DropdownMenuItem(
+                  value: code,
+                  child: Text('$code（不存在）', overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (v) => setState(() => param.chargeItemCode = v ?? ''),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteVideoModel(
+    List<MelodeerMvVideoModel> rows,
+    int index,
+  ) async {
+    final row = rows[index];
+    final confirmed = await confirmMelodeerAction(
+      context,
+      title: '删除视频模型参数',
+      message:
+          '删除第 ${index + 1} 行（${row.provider.isEmpty ? '没选模型' : '${row.provider} / ${row.model}'}）？只删页面上的草稿，点“保存”后才生效；'
+          '如果它是 AI 模型页的默认出视频模型，保存后 MV 不开放。',
+      confirmLabel: '删除',
+      danger: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => rows.removeAt(index));
   }
 
   Widget _thumbnail(String url) {

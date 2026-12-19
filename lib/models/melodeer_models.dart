@@ -977,20 +977,131 @@ class MelodeerMvStyle {
   };
 }
 
+/// MV 清晰度档：编码 → 中文名（标清、高清、超清，也是页面上三列的顺序）。
+const melodeerMvQualityTiers = <String, String>{
+  'SD': '标清',
+  'HD': '高清',
+  'FHD': '超清',
+};
+
+/// 视频模型一行里的一档：发给渠道的清晰度参数和计费项；两项都空表示这个模型没有这档。
+class MelodeerMvTierParam {
+  MelodeerMvTierParam({this.resolution = '', this.chargeItemCode = ''});
+
+  String resolution;
+  String chargeItemCode;
+
+  bool get isEmpty =>
+      resolution.trim().isEmpty && chargeItemCode.trim().isEmpty;
+}
+
+/// MV 配置里的一个视频模型参数（data-model 3.6 `videoModels[]`），按渠道 + 模型对上 AI 模型页 `melodeer.mv.video` 场景的模型。
+class MelodeerMvVideoModel {
+  MelodeerMvVideoModel({
+    this.provider = '',
+    this.model = '',
+    this.durations = '',
+    this.maxCells,
+    Map<String, MelodeerMvTierParam>? tiers,
+  }) : tiers =
+           tiers ??
+           {
+             for (final tier in melodeerMvQualityTiers.keys)
+               tier: MelodeerMvTierParam(),
+           };
+
+  String provider;
+  String model;
+
+  /// 一次能出的秒数：`2-30` 或 `5,10`。
+  String durations;
+
+  /// 多宫格图最多几格（1～6）。
+  int? maxCells;
+
+  /// 三档（SD / HD / FHD）各自的参数；空的那档保存时不发。
+  final Map<String, MelodeerMvTierParam> tiers;
+
+  /// 下拉用的“渠道|模型”键。
+  String get key => melodeerMvModelKey(provider, model);
+
+  factory MelodeerMvVideoModel.fromJson(Map<String, dynamic> json) {
+    final row = MelodeerMvVideoModel(
+      provider: '${json['provider'] ?? ''}',
+      model: '${json['model'] ?? ''}',
+      durations: '${json['durations'] ?? ''}',
+      maxCells: _int(json['maxCells']),
+    );
+    for (final item in asList(json['tiers']).whereType<Map>()) {
+      final tier = asMap(item);
+      final param = row.tiers['${tier['tier'] ?? ''}'];
+      if (param == null) continue;
+      param
+        ..resolution = '${tier['resolution'] ?? ''}'
+        ..chargeItemCode = '${tier['chargeItemCode'] ?? ''}';
+    }
+    return row;
+  }
+
+  Map<String, dynamic> toJson() => {
+    'provider': provider.trim(),
+    'model': model.trim(),
+    'durations': durations.trim(),
+    'maxCells': maxCells,
+    'tiers': [
+      for (final entry in tiers.entries)
+        if (!entry.value.isEmpty)
+          {
+            'tier': entry.key,
+            'resolution': entry.value.resolution.trim(),
+            'chargeItemCode': entry.value.chargeItemCode.trim(),
+          },
+    ],
+  };
+}
+
+/// 视频模型下拉用的键：`渠道|模型`。
+String melodeerMvModelKey(String provider, String model) =>
+    '${provider.trim()}|${model.trim()}';
+
+/// 时长写法对不对（同后端 B-01）：`a-b`（2 ≤ a ≤ b ≤ 60）或逗号分隔的正整数。
+bool melodeerMvDurationsValid(String text) {
+  final value = text.trim();
+  final range = RegExp(r'^(\d+)\s*-\s*(\d+)$').firstMatch(value);
+  if (range != null) {
+    final from = int.parse(range.group(1)!);
+    final to = int.parse(range.group(2)!);
+    return from >= 2 && from <= to && to <= 60;
+  }
+  if (!RegExp(r'^\d+(\s*,\s*\d+)*$').hasMatch(value)) return false;
+  return value
+      .split(',')
+      .map((part) => int.parse(part.trim()))
+      .every((seconds) => seconds > 0 && seconds <= 600);
+}
+
 /// MV 配置；列表顺序就是风格顺序（保存时 sortOrder 重排成 1、2、3…）。
 class MelodeerMvSettings {
   MelodeerMvSettings({
     required this.enabled,
     required this.saveToAlbumEnabled,
+    required this.defaultQualityTier,
     required this.numbers,
+    required this.videoModels,
     required this.styles,
   });
 
   bool enabled;
   bool saveToAlbumEnabled;
 
-  /// 8 个数字项：key 见 [melodeerMvNumberFields]。
+  /// App D10 默认选中的清晰度档：SD / HD / FHD。
+  String defaultQualityTier;
+
+  /// 数字项：key 见 [melodeerMvNumberFields]。
   final Map<String, int?> numbers;
+
+  /// 视频模型参数，一行一个模型。
+  final List<MelodeerMvVideoModel> videoModels;
   final List<MelodeerMvStyle> styles;
 
   factory MelodeerMvSettings.fromJson(Map<String, dynamic> json) {
@@ -1002,10 +1113,15 @@ class MelodeerMvSettings {
     return MelodeerMvSettings(
       enabled: json['enabled'] == true,
       saveToAlbumEnabled: json['saveToAlbumEnabled'] != false,
+      defaultQualityTier: '${json['defaultQualityTier'] ?? 'HD'}',
       numbers: {
         for (final field in melodeerMvNumberFields)
           field.key: _int(json[field.key]),
       },
+      videoModels: [
+        for (final item in asList(json['videoModels']).whereType<Map>())
+          MelodeerMvVideoModel.fromJson(asMap(item)),
+      ],
       styles: [for (final style in styles) MelodeerMvStyle.fromJson(style)],
     );
   }
@@ -1013,7 +1129,9 @@ class MelodeerMvSettings {
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
     'saveToAlbumEnabled': saveToAlbumEnabled,
+    'defaultQualityTier': defaultQualityTier,
     for (final field in melodeerMvNumberFields) field.key: numbers[field.key],
+    'videoModels': [for (final row in videoModels) row.toJson()],
     'styles': [for (var i = 0; i < styles.length; i++) styles[i].toJson(i + 1)],
   };
 
@@ -1025,9 +1143,11 @@ class MelodeerMvSettings {
         return '${field.label}要填 ${field.min}～${field.max} 的整数';
       }
     }
-    if (numbers['segmentSeconds']! > numbers['maxSeconds']!) {
-      return '每段秒数不能大于最长秒数';
+    if (!melodeerMvQualityTiers.containsKey(defaultQualityTier)) {
+      return '默认清晰度要选标清、高清或超清';
     }
+    final problem = _videoModelProblem();
+    if (problem != null) return problem;
     if (styles.length > 30) return '画面风格最多 30 个';
     final codes = <String>{};
     final codePattern = RegExp(r'^[a-z0-9_-]{1,32}$');
@@ -1048,6 +1168,42 @@ class MelodeerMvSettings {
       final hint = style.visualHint.trim();
       if (hint.isEmpty || hint.runes.length > 500) {
         return '$where的画面要求要写 1～500 个字';
+      }
+    }
+    return null;
+  }
+
+  /// 视频模型参数的前端基本检查（同后端 B-01，以后端为准），提示写“视频模型第 N 行：…”。
+  String? _videoModelProblem() {
+    if (videoModels.length > 20) return '视频模型参数最多 20 行';
+    final keys = <String>{};
+    for (var i = 0; i < videoModels.length; i++) {
+      final row = videoModels[i];
+      final where = '视频模型第 ${i + 1} 行：';
+      if (row.provider.trim().isEmpty || row.model.trim().isEmpty) {
+        return '$where没选模型';
+      }
+      if (!keys.add(
+        '${row.provider.trim().toLowerCase()}|${row.model.trim()}',
+      )) {
+        return '$where${row.provider} / ${row.model} 和前面的行重复';
+      }
+      if (!melodeerMvDurationsValid(row.durations)) {
+        return '$where时长要写成 a-b（2 ≤ a ≤ b ≤ 60）或逗号分隔的正整数，如 2-30、5,10';
+      }
+      final cells = row.maxCells;
+      if (cells == null || cells < 1 || cells > 6) {
+        return '$where最多几格要填 1～6 的整数';
+      }
+      if (row.tiers.values.every((tier) => tier.isEmpty)) {
+        return '$where至少要配一档清晰度';
+      }
+      for (final entry in row.tiers.entries) {
+        final tier = entry.value;
+        if (tier.isEmpty) continue;
+        final label = melodeerMvQualityTiers[entry.key];
+        if (tier.resolution.trim().isEmpty) return '$where$label没填清晰度参数';
+        if (tier.chargeItemCode.trim().isEmpty) return '$where$label没选计费项';
       }
     }
     return null;
@@ -1074,7 +1230,6 @@ class MelodeerMvNumberField {
 /// MV 配置的 8 个数字项（取值范围同后端）。
 const melodeerMvNumberFields = [
   MelodeerMvNumberField('maxSeconds', '最长秒数', '一条 MV 最长取歌的几秒', 5, 60),
-  MelodeerMvNumberField('segmentSeconds', '每段秒数', '不能大于最长秒数', 1, 15),
   MelodeerMvNumberField(
     'storyboardFeePoints',
     '分镜费（积分）',
@@ -1099,9 +1254,78 @@ const melodeerMvNumberFields = [
     1,
     12,
   ),
+  MelodeerMvNumberField(
+    'ideaMaxChars',
+    '想法最多几个字',
+    'App 上“你想要什么样的 MV”最多几个字',
+    1,
+    500,
+  ),
 ];
 
-/// MV 配置页的数据：当前生效的配置和提示词、存过没有、当前价格（只读）。
+/// 一个计费项的当前价（只读，改价去“积分计费”页）。
+class MelodeerMvChargeItemPrice {
+  const MelodeerMvChargeItemPrice({
+    required this.name,
+    required this.points,
+    required this.enabled,
+  });
+
+  final String? name;
+  final int? points;
+
+  /// 停用的报不出价，用到它的那档不开放。
+  final bool enabled;
+
+  /// 下拉旁边显示的价：“150 积分”或“停用”。
+  String get label => enabled ? '${points ?? '-'} 积分' : '停用';
+
+  factory MelodeerMvChargeItemPrice.fromJson(Map<String, dynamic> json) =>
+      MelodeerMvChargeItemPrice(
+        name: _text(json['name']),
+        points: _int(json['points']),
+        enabled: json['enabled'] == true,
+      );
+}
+
+/// AI 模型页 `melodeer.mv.video` 场景里的一个模型（只读）。
+class MelodeerMvSceneModel {
+  const MelodeerMvSceneModel({
+    required this.provider,
+    required this.model,
+    required this.name,
+    required this.enabled,
+    required this.isDefault,
+  });
+
+  final String provider;
+  final String model;
+  final String? name;
+  final bool enabled;
+
+  /// 场景默认（MV 用默认的出视频）。
+  final bool isDefault;
+
+  String get key => melodeerMvModelKey(provider, model);
+
+  /// 下拉里显示的文字：名称（渠道 / 模型）·默认 / 停用。
+  String get label {
+    final tags = [if (isDefault) '默认', if (!enabled) '停用'];
+    final base = '${name ?? model}（$provider / $model）';
+    return tags.isEmpty ? base : '$base · ${tags.join('、')}';
+  }
+
+  factory MelodeerMvSceneModel.fromJson(Map<String, dynamic> json) =>
+      MelodeerMvSceneModel(
+        provider: '${json['provider'] ?? ''}',
+        model: '${json['model'] ?? ''}',
+        name: _text(json['name']),
+        enabled: json['enabled'] == true,
+        isDefault: json['isDefault'] == true,
+      );
+}
+
+/// MV 配置页的数据：当前生效的配置和提示词、存过没有、当前价格、计费项当前价、出视频场景的模型（后三项只读）。
 class MelodeerMvSettingsValue {
   const MelodeerMvSettingsValue({
     required this.settings,
@@ -1110,6 +1334,8 @@ class MelodeerMvSettingsValue {
     required this.promptsConfigured,
     required this.chargeItemCode,
     required this.pricePoints,
+    required this.chargeItemPrices,
+    required this.videoSceneModels,
     required this.updatedAt,
   });
 
@@ -1121,9 +1347,23 @@ class MelodeerMvSettingsValue {
   final bool promptsConfigured;
   final String chargeItemCode;
 
-  /// 当前一条 MV 的价格；没配为空（MV 不开放）。
+  /// 当前一条 MV 的价格（默认档在默认出视频模型上的价）；报不出为空（MV 不开放）。
   final int? pricePoints;
+
+  /// 计费项编码 → 当前价（按次的计费项和配置里用到的）。
+  final Map<String, MelodeerMvChargeItemPrice> chargeItemPrices;
+
+  /// `melodeer.mv.video` 场景里的模型，默认的在前。
+  final List<MelodeerMvSceneModel> videoSceneModels;
   final DateTime? updatedAt;
+
+  /// 当前默认的出视频模型；场景里没有默认为空。
+  MelodeerMvSceneModel? get defaultVideoModel {
+    for (final model in videoSceneModels) {
+      if (model.isDefault) return model;
+    }
+    return null;
+  }
 
   factory MelodeerMvSettingsValue.fromJson(Map<String, dynamic> json) {
     final prompts = asMap(json['prompts']);
@@ -1137,6 +1377,15 @@ class MelodeerMvSettingsValue {
       promptsConfigured: json['promptsConfigured'] == true,
       chargeItemCode: '${json['chargeItemCode'] ?? 'melodeer.mv'}',
       pricePoints: _int(json['pricePoints']),
+      chargeItemPrices: {
+        for (final entry in asMap(json['chargeItemPrices']).entries)
+          if (entry.value is Map)
+            entry.key: MelodeerMvChargeItemPrice.fromJson(asMap(entry.value)),
+      },
+      videoSceneModels: [
+        for (final item in asList(json['videoSceneModels']).whereType<Map>())
+          MelodeerMvSceneModel.fromJson(asMap(item)),
+      ],
       updatedAt: parseMelodeerUtc(json['updatedAt']),
     );
   }
@@ -1212,6 +1461,62 @@ class MelodeerMvItem {
   }
 }
 
+/// 剧本里的一个镜头（data-model 1.7 `script_json.shots[]`，时间相对整首歌）。
+class MelodeerMvShot {
+  const MelodeerMvShot({
+    required this.shotNo,
+    required this.startMs,
+    required this.endMs,
+    required this.lyric,
+    required this.caption,
+    required this.visualPrompt,
+    required this.chorus,
+  });
+
+  final int? shotNo;
+  final int? startMs;
+  final int? endMs;
+  final String? lyric;
+
+  /// 给用户看的画面说明（用户语言）。
+  final String? caption;
+
+  /// 给出图、出视频模型的英文画面描述。
+  final String? visualPrompt;
+
+  /// 是否副歌镜头。
+  final bool chorus;
+
+  factory MelodeerMvShot.fromJson(Map<String, dynamic> json) => MelodeerMvShot(
+    shotNo: _int(json['shotNo']),
+    startMs: _int(json['startMs']),
+    endMs: _int(json['endMs']),
+    lyric: _text(json['lyric']),
+    caption: _text(json['caption']),
+    visualPrompt: _text(json['visualPrompt']),
+    chorus: json['chorus'] == true,
+  );
+}
+
+List<MelodeerMvShot> _shots(Object? value) => [
+  for (final item in asList(value).whereType<Map>())
+    MelodeerMvShot.fromJson(asMap(item)),
+];
+
+/// 一条 MV 的剧本：故事线和镜头表。
+class MelodeerMvScript {
+  const MelodeerMvScript({required this.storyline, required this.shots});
+
+  final String? storyline;
+  final List<MelodeerMvShot> shots;
+
+  factory MelodeerMvScript.fromJson(Map<String, dynamic> json) =>
+      MelodeerMvScript(
+        storyline: _text(json['storyline']),
+        shots: _shots(json['shots']),
+      );
+}
+
 /// MV 的一段。
 class MelodeerMvSegment {
   const MelodeerMvSegment({
@@ -1223,6 +1528,9 @@ class MelodeerMvSegment {
     required this.videoStatus,
     required this.failureReason,
     required this.rejectedByAdminId,
+    this.imageGenerationId,
+    this.shots = const [],
+    this.cellCount,
   });
 
   final int segmentNo;
@@ -1233,12 +1541,21 @@ class MelodeerMvSegment {
   /// PENDING / GENERATING / READY / FAILED。
   final String imageStatus;
 
-  /// WAITING / GENERATING / READY / FAILED / REJECTED / USE_IMAGE。
+  /// WAITING / GENERATING / READY / FAILED / REJECTED。
   final String videoStatus;
   final String? failureReason;
 
   /// 判不通过的管理员。
   final String? rejectedByAdminId;
+
+  /// 当前采用的那次出图（整张多宫格图）。
+  final String? imageGenerationId;
+
+  /// 这一段的镜头，按格号顺序。
+  final List<MelodeerMvShot> shots;
+
+  /// 多宫格图几格（= 镜头数）；没有镜头为空。
+  final int? cellCount;
 
   factory MelodeerMvSegment.fromJson(Map<String, dynamic> json) {
     return MelodeerMvSegment(
@@ -1250,6 +1567,9 @@ class MelodeerMvSegment {
       videoStatus: '${json['videoStatus'] ?? ''}',
       failureReason: _text(json['failureReason']),
       rejectedByAdminId: _text(json['rejectedByAdminId']),
+      imageGenerationId: _text(json['imageGenerationId']),
+      shots: _shots(json['shots']),
+      cellCount: _int(json['cellCount']),
     );
   }
 }
@@ -1269,6 +1589,7 @@ class MelodeerMvGeneration {
     required this.chargeOrderNo,
     required this.failureReason,
     required this.elapsedMs,
+    this.requestParams = const {},
   });
 
   final String id;
@@ -1296,7 +1617,20 @@ class MelodeerMvGeneration {
   /// 耗时（毫秒）；没结束为空。
   final int? elapsedMs;
 
+  /// 这次请求的要点：出图 `width`、`height`、`cells`、`layout`；出视频 `durationSeconds`、`resolution`、`referenceImages`。
+  final Map<String, dynamic> requestParams;
+
   bool get isImage => kind == 'IMAGE';
+
+  /// 请求要点的一行文字：出图“画布 W×H · N 格 · 排法 L”，出视频“S 秒 · 清晰度 R · 参考图 N 张”；没有为空。
+  String? get requestSummary {
+    if (requestParams.isEmpty) return null;
+    String value(String key) => '${requestParams[key] ?? '-'}';
+    if (isImage) {
+      return '画布 ${value('width')}×${value('height')} · ${value('cells')} 格 · 排法 ${value('layout')}';
+    }
+    return '${value('durationSeconds')} 秒 · 清晰度 ${value('resolution')} · 参考图 ${value('referenceImages')} 张';
+  }
 
   factory MelodeerMvGeneration.fromJson(Map<String, dynamic> json) {
     return MelodeerMvGeneration(
@@ -1312,6 +1646,9 @@ class MelodeerMvGeneration {
       chargeOrderNo: _text(json['chargeOrderNo']),
       failureReason: _text(json['failureReason']),
       elapsedMs: _int(json['elapsedMs']),
+      requestParams: json['requestParams'] is Map
+          ? asMap(json['requestParams'])
+          : const {},
     );
   }
 }
@@ -1323,14 +1660,18 @@ class MelodeerMvDetail {
     required this.mv,
     required this.segments,
     required this.generations,
+    this.script,
     this.outcome,
   });
 
-  /// 后端返回的 MV 全部字段（渠道、模型、结算原因等直接显示）。
+  /// 后端返回的 MV 全部字段（渠道、模型、结算原因、档、想法、语言等直接显示）。
   final Map<String, dynamic> raw;
   final MelodeerMvItem mv;
   final List<MelodeerMvSegment> segments;
   final List<MelodeerMvGeneration> generations;
+
+  /// 剧本；还没写出来为空。
+  final MelodeerMvScript? script;
 
   /// 刚做完的终止、判不通过的实际结果；查详情时为空。
   final MelodeerMvOutcome? outcome;
@@ -1350,6 +1691,9 @@ class MelodeerMvDetail {
         for (final item in asList(json['generations']).whereType<Map>())
           MelodeerMvGeneration.fromJson(asMap(item)),
       ],
+      script: mv['script'] is Map
+          ? MelodeerMvScript.fromJson(asMap(mv['script']))
+          : null,
       outcome: json['outcome'] is Map
           ? MelodeerMvOutcome.fromJson(asMap(json['outcome']))
           : null,
@@ -1357,11 +1701,12 @@ class MelodeerMvDetail {
   }
 }
 
-/// 终止、判不通过的实际结果（后端按调用前后的积分快照算）。
+/// 终止、判不通过的实际结果（后端返回这次实际退了多少）。
 class MelodeerMvOutcome {
   const MelodeerMvOutcome({required this.action, required this.refundedPoints});
 
-  /// `TERMINATED` 真正终止；`REDO_CANCELLED` 已结算又在重做的只取消了重做；`REJECTED` 判了某段不通过。
+  /// `TERMINATED` 真正终止（全额退回）；`REDO_CANCELLED` 已结算又在重做的只取消了重做；
+  /// `REJECTED` 判了某段不通过（整条下架、所有积分退回）。
   final String action;
 
   /// 这次实际退回的积分。
@@ -1374,20 +1719,24 @@ class MelodeerMvOutcome {
       );
 }
 
-/// 人工终止成功后的提示：真正终止写“已终止：结算 X、退回 Y”（MV 的结算数）；
-/// 已结算又在重做的写“已取消正在进行的重做，退回 N 积分；MV 仍是已完成”。
+/// 人工终止成功后的提示，按后端返回的 `outcome` 写这次实际退了多少：
+/// 真正终止写“已终止，退回 N 积分”；已结算又在重做的写“已取消正在进行的重做，退回 N 积分；MV 仍是已完成”。
 String melodeerMvTerminateMessage(MelodeerMvDetail detail) {
   final outcome = detail.outcome;
+  final refunded = outcome?.refundedPoints ?? 0;
   if (outcome?.action == 'REDO_CANCELLED') {
-    return '已取消正在进行的重做，退回 ${outcome!.refundedPoints} 积分；MV 仍是已完成';
+    return '已取消正在进行的重做，退回 $refunded 积分；MV 仍是已完成';
   }
-  return '已终止：结算 ${detail.mv.settledPoints}、退回 ${detail.mv.refundedPoints}';
+  return refunded > 0 ? '已终止，退回 $refunded 积分' : '已终止，没有要退的积分';
 }
 
-/// 判不通过成功后的提示：退了积分写“已判不通过，退回 N 积分”，没退写“已判不通过，积分没变”。
+/// 判不通过成功后的提示，按 `outcome` 写这次实际退了多少：“已判不通过，整条 MV 已下架，退回 N 积分”；
+/// 没退（如之前已全额退回过）写“……，没有要退的积分”。
 String melodeerMvRejectMessage(MelodeerMvDetail detail) {
   final refunded = detail.outcome?.refundedPoints ?? 0;
-  return refunded > 0 ? '已判不通过，退回 $refunded 积分' : '已判不通过，积分没变';
+  return refunded > 0
+      ? '已判不通过，整条 MV 已下架，退回 $refunded 积分'
+      : '已判不通过，整条 MV 已下架，没有要退的积分';
 }
 
 /// MV 能不能人工终止：分镜中、等你确认、生成中、待合成（已完成和已结束的不能）。
@@ -1398,27 +1747,6 @@ bool canTerminateMelodeerMv(String status) => const {
   'READY_TO_COMPOSE',
 }.contains(status);
 
-/// 这一段能不能判不通过（和后端 M05 一致）：MV 在生成中 / 待合成 / 已完成；
-/// 没结算（`settleStatus` 是 NONE）时段是排队、生成中、失败、已出视频都能判，已结算时只有已出视频（READY）的段能判。
-bool canRejectMelodeerMvSegment(
-  String mvStatus,
-  String videoStatus,
-  String settleStatus,
-) {
-  if (!const {
-    'GENERATING',
-    'READY_TO_COMPOSE',
-    'COMPLETED',
-  }.contains(mvStatus)) {
-    return false;
-  }
-  if (settleStatus == 'NONE') {
-    return const {
-      'WAITING',
-      'GENERATING',
-      'FAILED',
-      'READY',
-    }.contains(videoStatus);
-  }
-  return videoStatus == 'READY';
-}
+/// 这一段能不能判不通过（和后端 M09 一致，api.md 3.2）：任何状态都能判，判了整条 MV 下架；
+/// 已下架（已终止）的 MV 不再显示“判不通过”。
+bool canRejectMelodeerMvSegment(String mvStatus) => mvStatus != 'TERMINATED';
