@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../models/admin_models.dart';
+import '../models/mv_prompts.dart';
 import '../models/piano_soundfont_models.dart';
 import '../models/solfeggio_import_models.dart';
 import '../models/solfeggio_overview_models.dart';
@@ -21,6 +22,16 @@ class AdminRepository extends ChangeNotifier {
     'solfeggio',
     'melodeer',
   };
+
+  /// 读取小鹿写歌提示词管理页。
+  Future<MvPromptSet> mvPrompts() => api.mvPrompts();
+
+  /// 发布或恢复单个模板，返回最新版本。
+  Future<MvPromptSet> publishMvPrompt(
+    String key,
+    String revision,
+    String? template,
+  ) => api.publishMvPrompt(key, revision, template);
 
   final ApiClient api;
   final String operator;

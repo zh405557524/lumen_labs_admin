@@ -7,7 +7,7 @@ import '../../../models/melodeer_models.dart';
 import '../../page_helpers.dart';
 import 'melodeer_ui.dart';
 
-/// 小鹿写歌 MV 配置页：总开关、保存到相册、默认清晰度、数字项、视频模型参数、画面风格、三段提示词；顶部只读显示当前 MV 价格。
+/// 小鹿写歌 MV 配置页：总开关、保存到相册、默认清晰度、数字项、视频模型参数、画面风格；顶部只读显示当前 MV 价格。
 ///
 /// 取值范围见 data-model 3.6 和后端校验；价格在共用“积分计费”页改计费项，出图、出视频模型在“AI 模型配置”页切换。
 /// 保存只影响之后新建的 MV。
@@ -21,16 +21,10 @@ class MelodeerMvSettingsPage extends StatefulWidget {
 }
 
 const _languageLabels = {'zh-Hans': '简体', 'zh-Hant': '繁体', 'en': '英文'};
-const _promptLabels = {
-  'storyboard': '拆镜头提示词',
-  'image': '出分镜图提示词',
-  'video': '出视频提示词',
-};
 
 class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
   MelodeerMvSettingsValue? value;
   MelodeerMvSettings? draft;
-  final prompts = <String, String>{};
 
   /// 载入时总开关的值，用来判断“从开改成关”。
   bool savedEnabled = false;
@@ -65,16 +59,13 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
     value = loaded;
     draft = MelodeerMvSettings.fromJson(loaded.settings.toJson());
     savedEnabled = loaded.settings.enabled;
-    prompts
-      ..clear()
-      ..addAll(loaded.prompts);
     generation += 1;
   }
 
   Future<void> _save() async {
     final settings = draft;
     if (settings == null) return;
-    final problem = settings.localProblem() ?? _promptProblem();
+    final problem = settings.localProblem();
     if (problem != null) {
       _toast(problem);
       return;
@@ -93,9 +84,6 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
     try {
       final saved = await widget.repository.api.saveMelodeerMvSettings(
         settings: settings.toJson(),
-        prompts: {
-          for (final entry in prompts.entries) entry.key: entry.value.trim(),
-        },
       );
       if (!mounted) return;
       setState(() => _fill(saved));
@@ -105,16 +93,6 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
     } finally {
       if (mounted) setState(() => saving = false);
     }
-  }
-
-  String? _promptProblem() {
-    for (final entry in _promptLabels.entries) {
-      final text = (prompts[entry.key] ?? '').trim();
-      if (text.isEmpty || text.runes.length > 8000) {
-        return '${entry.value}要写 1～8000 个字';
-      }
-    }
-    return null;
   }
 
   void _toast(String message) {
@@ -320,29 +298,6 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
                       _styleRow(settings.styles, i),
                   ],
                 ),
-        ),
-        ShellCard(
-          title: '提示词${loaded.promptsConfigured ? '' : '（未保存过，显示的是默认值）'}',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final entry in _promptLabels.entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: TextFormField(
-                    key: ValueKey('$generation-prompt-${entry.key}'),
-                    initialValue: prompts[entry.key] ?? '',
-                    minLines: 3,
-                    maxLines: 10,
-                    onChanged: (v) => prompts[entry.key] = v,
-                    decoration: InputDecoration(
-                      labelText: entry.value,
-                      alignLabelWithHint: true,
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ),
         Align(
           alignment: Alignment.centerRight,

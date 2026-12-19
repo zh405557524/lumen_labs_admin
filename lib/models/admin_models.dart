@@ -41,6 +41,7 @@ enum AdminSection {
 
   /// 小鹿写歌：MV 配置（开关、参数、画面风格、提示词）。
   melodeerMvSettings,
+  melodeerPrompts,
 
   /// 小鹿写歌：MV 任务（列表、详情、试看、判某段不通过）。
   melodeerMvs,

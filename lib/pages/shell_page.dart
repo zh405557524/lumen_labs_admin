@@ -7,6 +7,7 @@ import '../data/admin_repository.dart';
 import '../models/admin_models.dart';
 import 'app/melodeer/moderation_page.dart';
 import 'app/melodeer/mv_settings_page.dart';
+import 'app/melodeer/prompts_page.dart';
 import 'app/melodeer/mvs_page.dart';
 import 'app/melodeer/options_page.dart';
 import 'app/melodeer/scenarios_page.dart';
@@ -203,6 +204,9 @@ class _ShellPageState extends State<ShellPage> {
         repository: repository,
       ),
       AdminSection.melodeerScenarios => MelodeerScenariosPage(
+        repository: repository,
+      ),
+      AdminSection.melodeerPrompts => MelodeerPromptsPage(
         repository: repository,
       ),
       AdminSection.melodeerMvSettings => MelodeerMvSettingsPage(
@@ -819,6 +823,11 @@ const adminNavigationGroups = <AdminNavGroup>[
       Icons.video_settings_outlined,
     ),
     AdminNavItem(
+      AdminSection.melodeerPrompts,
+      'AI 提示词',
+      Icons.text_snippet_outlined,
+    ),
+    AdminNavItem(
       AdminSection.melodeerSettings,
       '参数设置',
       Icons.settings_suggest_outlined,
@@ -858,6 +867,7 @@ const melodeerSections = <AdminSection>{
   AdminSection.melodeerSettings,
   AdminSection.melodeerScenarios,
   AdminSection.melodeerMvSettings,
+  AdminSection.melodeerPrompts,
   AdminSection.melodeerMvs,
 };
 
@@ -890,6 +900,7 @@ String adminSectionTitle(AdminSection section) => switch (section) {
   AdminSection.melodeerSettings => '小鹿写歌 · 参数设置',
   AdminSection.melodeerScenarios => '小鹿写歌 · 情景写歌',
   AdminSection.melodeerMvSettings => '小鹿写歌 · MV 配置',
+  AdminSection.melodeerPrompts => '小鹿写歌 · AI 提示词',
   AdminSection.melodeerMvs => '小鹿写歌 · MV 任务',
   AdminSection.solfeggioImportTasks => '钢琴视奏导入任务',
   AdminSection.solfeggioOverview => '钢琴视奏数据概览',

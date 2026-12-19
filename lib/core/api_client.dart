@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/admin_models.dart';
+import '../models/mv_prompts.dart';
 import '../models/piano_soundfont_models.dart';
 import '../models/solfeggio_import_models.dart';
 import '../models/solfeggio_overview_models.dart';
@@ -1492,18 +1493,42 @@ class ApiClient {
     return MelodeerMvSettingsValue.fromJson(asMap(data));
   }
 
-  /// 保存 MV 配置和提示词：`PUT /api/admin/song/mv-settings`（价格不在这里改），只影响之后新建的 MV。
+  /// PUT /api/admin/song/mv-settings/parameters 只保存配置页参数。
   Future<MelodeerMvSettingsValue> saveMelodeerMvSettings({
     required Map<String, dynamic> settings,
-    required Map<String, String> prompts,
   }) async {
     final data = await _request(
       'PUT',
-      '/api/admin/song/mv-settings',
-      data: {'settings': settings, 'prompts': prompts},
+      '/api/admin/song/mv-settings/parameters',
+      data: settings,
     );
     return MelodeerMvSettingsValue.fromJson(asMap(data));
   }
+
+  /// GET /api/admin/song/mv-prompts 读取目录、已发布模板及历史版本。
+  Future<MvPromptSet> mvPrompts() async => MvPromptSet.fromJson(
+    asMap(await _request('GET', '/api/admin/song/mv-prompts')),
+  );
+
+  /// PUT /api/admin/song/mv-prompts 发布单个模板，传空值表示恢复默认。
+  Future<MvPromptSet> publishMvPrompt(
+    String key,
+    String revision,
+    String? template,
+  ) async => MvPromptSet.fromJson(
+    asMap(
+      await _request(
+        'PUT',
+        '/api/admin/song/mv-prompts',
+        data: {
+          'key': key,
+          'revision': revision,
+          'template': template,
+          'reset': template == null,
+        },
+      ),
+    ),
+  );
 
   /// MV 列表：`GET /api/admin/song/mvs`（含用户删了的，按创建时间倒序）。
   Future<PageResult<MelodeerMvItem>> melodeerMvs({
