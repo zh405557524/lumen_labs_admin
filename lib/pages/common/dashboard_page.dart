@@ -118,7 +118,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           AdminPageHeader(
             title: '工作台 / 数据概览',
-            subtitle: '实时掌握当前 App 的运营数据、业务动态与系统健康状况。',
+            subtitle: '实时掌握当前 App 的运营数据；支付统计排除测试账号、Apple 沙盒与 Google Play 测试订单。',
             actions: [
               OutlinedButton.icon(
                 onPressed: loading ? null : _pickRange,

@@ -403,6 +403,46 @@ void main() {
       );
     });
 
+    test('钢琴音色直传失败会立即回报稳定原因分类', () async {
+      final adapter = _StubAdapter((request, _) async {
+        expect(request.method, 'POST');
+        expect(request.path, '/api/admin/solfeggio/soundfonts/7/upload-failed');
+        expect(request.headers['X-App-Code'], 'solfeggio');
+        expect(request.headers['Authorization'], 'Bearer token');
+        expect(
+          (request.data as Map<String, Object?>)['reason'],
+          'DIRECT_UPLOAD_NETWORK_ERROR',
+        );
+        return _response(200, {
+          'code': 200,
+          'data': {
+            'id': 7,
+            'status': 'FAILED',
+            'filename': 'piano.sf2',
+            'sizeBytes': 1024,
+            'failureReason': 'DIRECT_UPLOAD_NETWORK_ERROR',
+          },
+        });
+      });
+      final api = ApiClient(
+        baseUrl: 'http://localhost',
+        token: 'token',
+        appCode: 'solfeggio',
+        httpClientAdapter: adapter,
+      );
+      final repository = AdminRepository(api: api, operator: 'admin');
+
+      final release = await repository.failPianoSoundfontUpload(
+        id: 7,
+        reason: 'DIRECT_UPLOAD_NETWORK_ERROR',
+      );
+
+      expect(release.status, 'FAILED');
+      expect(release.failureReason, 'DIRECT_UPLOAD_NETWORK_ERROR');
+      expect(repository.pianoSoundfonts.single.id, 7);
+      expect(repository.pianoSoundfonts.single.status, 'FAILED');
+    });
+
     test('工作台日期与曲库组合筛选按契约发送', () async {
       var requestIndex = 0;
       final adapter = _StubAdapter((request, _) async {

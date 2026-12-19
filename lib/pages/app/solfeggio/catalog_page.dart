@@ -7,6 +7,7 @@ import '../../../models/admin_models.dart';
 import '../../../models/solfeggio_score_models.dart';
 import '../../page_helpers.dart';
 import 'score_editor_page.dart';
+import 'soundfont_panel.dart';
 
 class SolfeggioCatalogPage extends StatefulWidget {
   const SolfeggioCatalogPage({super.key, required this.repository});
@@ -32,6 +33,7 @@ class _SolfeggioCatalogPageState extends State<SolfeggioCatalogPage> {
   int pageSize = 10;
   bool loading = true;
   bool submitting = false;
+  int selectedTab = 0;
 
   @override
   void initState() {
@@ -229,6 +231,30 @@ class _SolfeggioCatalogPageState extends State<SolfeggioCatalogPage> {
         onSaved: (value) => setState(() => editingArrangement = value),
       );
     }
+    if (selectedTab == 2) {
+      return PageBody(
+        children: [
+          const AdminPageHeader(
+            title: '内容与资源 / 钢琴音色',
+            subtitle: '上传至私有 OSS、等待服务端校验，并发布或回滚历史音色版本。',
+          ),
+          SegmentedTabs(
+            tabs: const ['曲库', '谱面', '钢琴音色'],
+            selected: selectedTab,
+            onChanged: (value) {
+              if (value == 1) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('请从曲目行或详情侧栏进入谱面管理')),
+                );
+                return;
+              }
+              setState(() => selectedTab = value);
+            },
+          ),
+          PianoSoundfontPanel(repository: widget.repository),
+        ],
+      );
+    }
     return PageBody(
       children: [
         AdminPageHeader(
@@ -248,14 +274,16 @@ class _SolfeggioCatalogPageState extends State<SolfeggioCatalogPage> {
           ],
         ),
         SegmentedTabs(
-          tabs: const ['曲库', '谱面'],
-          selected: 0,
+          tabs: const ['曲库', '谱面', '钢琴音色'],
+          selected: selectedTab,
           onChanged: (value) {
             if (value == 1) {
               ScaffoldMessenger.of(
                 context,
               ).showSnackBar(const SnackBar(content: Text('请从曲目行或详情侧栏进入谱面管理')));
+              return;
             }
+            setState(() => selectedTab = value);
           },
         ),
         ShellCard(
@@ -725,7 +753,9 @@ class _SongDetailDrawerState extends State<_SongDetailDrawer> {
         DetailRow('songKey', widget.song.songKey),
         DetailRow('难度', _difficulty(widget.song.difficulty)),
         DetailRow('等级', '${widget.song.level}'),
-        DetailRow('解锁等级', '${widget.song.requiredLevel}'),
+        DetailRow('解锁等级（配置）', '${widget.song.requiredLevel}'),
+        DetailRow('和弦阶段（配置）', '${widget.song.requiredChordStage}'),
+        DetailRow('练习权限（配置）', widget.song.accessTier == 'FREE' ? '免费' : '会员'),
         DetailRow('版权状态', _copyright(widget.song.copyrightStatus)),
         DetailRow(
           '版权来源',
@@ -882,7 +912,6 @@ Future<SolfeggioAdminSong?> _songDialog(
   final sortOrder = TextEditingController(text: '${song?.sortOrder ?? 0}');
   var difficulty = song?.difficulty ?? 'EASY';
   var level = song?.level ?? 1;
-  var requiredLevel = song?.requiredLevel ?? 0;
   var copyright = song?.copyrightStatus ?? 'PUBLIC_DOMAIN';
   return showDialog<SolfeggioAdminSong>(
     context: context,
@@ -912,11 +941,16 @@ Future<SolfeggioAdminSong?> _songDialog(
                   4,
                   5,
                 ], (value) => setState(() => level = value)),
-                _dialogSelect<int>(
-                  '解锁等级',
-                  requiredLevel,
-                  const [0, 1, 2, 3, 4, 5],
-                  (value) => setState(() => requiredLevel = value),
+                SizedBox(
+                  width: 290,
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: '固定练习权限（只读）'),
+                    child: Text(
+                      song == null
+                          ? '保存后按曲目标识和配置文件计算'
+                          : '解锁等级 ${song.requiredLevel} · 和弦阶段 ${song.requiredChordStage} · ${song.accessTier == 'FREE' ? '免费' : '会员'}',
+                    ),
+                  ),
                 ),
                 _dialogSelect(
                   '版权状态',
@@ -958,7 +992,9 @@ Future<SolfeggioAdminSong?> _songDialog(
                   composer: composer.text.trim(),
                   difficulty: difficulty,
                   level: level,
-                  requiredLevel: requiredLevel,
+                  requiredLevel: song?.requiredLevel ?? 0,
+                  requiredChordStage: song?.requiredChordStage ?? 0,
+                  accessTier: song?.accessTier ?? 'MEMBER',
                   coverUrl: cover.text.trim(),
                   copyrightStatus: copyright,
                   copyrightSource: copyrightSource.text.trim(),

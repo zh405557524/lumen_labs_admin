@@ -1,305 +1,930 @@
-<!doctype html>
-<html
-  lang="zh-CN"
-  data-language="zh"
-  data-title-zh="隐私政策｜钢琴视奏 by Lumen Labs"
-  data-title-en="Privacy Policy | Piano Sight Reading by Lumen Labs"
-  data-description-zh="钢琴视奏隐私政策，说明我们如何收集、使用、保存和保护个人信息，以及您享有的权利。"
-  data-description-en="Privacy Policy for Piano Sight Reading explaining how personal data is collected, used, retained, protected, and controlled."
->
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="钢琴视奏隐私政策，说明我们如何收集、使用、保存和保护个人信息，以及您享有的权利。">
-  <meta name="robots" content="index,follow">
-  <link rel="canonical" href="https://www.lumentrain.com/piano-sight-reading/legal/privacy/">
-  <link rel="icon" href="/images/landing/favicon.png">
-  <link rel="stylesheet" href="/piano-sight-reading/legal/assets/legal.css">
-  <title>隐私政策｜钢琴视奏 by Lumen Labs</title>
-</head>
-<body>
-  <a class="skip-link" href="#legal-content"><span data-lang-content="zh">跳到政策正文</span><span data-lang-content="en">Skip to the policy</span></a>
-  <header class="legal-header">
-    <div class="legal-header__inner">
-      <a class="legal-brand" href="/" aria-label="Piano Sight Reading home">
-        <img src="/images/landing/brand-mark.webp" alt="" width="52" height="52">
-        <span><span class="legal-brand__name">Piano Sight Reading</span><span class="legal-brand__studio">by Lumen Labs</span></span>
-      </a>
-      <div class="legal-header__actions">
-        <a class="home-link" href="/"><span data-lang-content="zh">返回官网</span><span data-lang-content="en">Official site</span></a>
-        <button class="language-toggle" type="button" data-language-toggle aria-label="Switch to English">EN</button>
+<!DOCTYPE html>
+<html lang="en" data-language="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="canonical" href="https://www.lumentrain.com/piano-sight-reading/legal/privacy/" />
+    <title>Piano Sight Reading Privacy Policy</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        width: 100%;
+        min-height: 100vh;
+        background: #fff;
+        color: #242936;
+        font-family: Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+          sans-serif;
+        line-height: 1.85;
+      }
+
+      .page {
+        width: 100%;
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 24px 24px 64px;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      .content {
+        width: 100%;
+        padding-top: 18px;
+      }
+
+      h1 {
+        margin: 19pt 0 18pt;
+        text-align: center;
+        font-size: 24px;
+        line-height: 1.35;
+      }
+
+      h2 {
+        margin: 36px 0 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e5e7eb;
+        font-size: 18px;
+        line-height: 1.45;
+      }
+
+      h3 {
+        margin: 24px 0 10px;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+
+      p {
+        margin: 12px 0;
+        font-size: 15px;
+      }
+
+      a {
+        color: #3370ff;
+        text-decoration: underline;
+        overflow-wrap: anywhere;
+      }
+
+      strong {
+        font-weight: 700;
+      }
+
+      .indent {
+        padding-left: 1em;
+      }
+
+      .provider {
+        margin: 16px 0 24px;
+        padding: 0 0 20px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .provider h4 {
+        margin: 0 0 12px;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+
+      .provider dl {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .provider dl > div {
+        display: grid;
+        grid-template-columns: 132px minmax(0, 1fr);
+        gap: 16px;
+        margin-top: 10px;
+      }
+
+      .provider dt {
+        font-weight: 600;
+        color: #4b5563;
+      }
+
+      .provider dd {
+        min-width: 0;
+        margin: 0;
+      }
+
+      .provider dd a {
+        display: inline-block;
+      }
+
+      @media (max-width: 600px) {
+        .page {
+          padding: 24px 20px 40px;
+        }
+
+        .provider dl > div {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 2px;
+          margin-top: 14px;
+        }
+      }
+    </style>
+    <style>
+      html[data-language="en"] [data-lang-content="zh"],
+      html[data-language="zh"] [data-lang-content="en"] {
+        display: none;
+      }
+
+      .language-toggle {
+        position: fixed;
+        z-index: 10;
+        top: 6px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid #d9d9d9;
+        border-radius: 50%;
+        background: #fff;
+        color: #000;
+        font: 600 14px/34px Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+        text-align: center;
+        cursor: pointer;
+      }
+
+      .language-toggle:focus-visible {
+        outline: 2px solid #3370ff;
+        outline-offset: 2px;
+      }
+    </style>
+    <script>
+      (function () {
+        var language =
+          new URLSearchParams(window.location.search).get("lang") === "zh"
+            ? "zh"
+            : "en";
+        document.documentElement.dataset.language = language;
+        document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+        if (language === "zh") {
+          document.title = "“钢琴视奏”隐私政策";
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <button
+      class="language-toggle"
+      type="button"
+      data-language-toggle
+      aria-controls="privacy-en privacy-zh"
+    >
+      中
+    </button>
+
+    <div class="page">
+      <div class="content" id="privacy-en" lang="en" data-lang-content="en">
+        <h1>Piano Sight Reading Privacy Policy</h1>
+
+        <p><strong>Updated: October 6, 2026</strong></p>
+        <p><strong>Effective: October 6, 2026</strong></p>
+
+        <p>
+          Lumen Labs Studio, China (“Lumen Labs”, “we”, “us”, or “our”) operates Piano Sight
+          Reading: Notes (also known as Piano Sight Reading or 钢琴视奏, the “App”) and
+          <a href="https://www.lumentrain.com/">www.lumentrain.com</a>. We value your privacy and explain in this Policy what personal
+          information we process, why we process it, how long we retain it, when we share it,
+          and the choices available to you.
+        </p>
+        <p>
+          Please read this Policy before using the App. If you do not agree with necessary
+          processing described here, do not use the relevant service. Optional permissions
+          remain under your control and can be changed in your device settings.
+        </p>
+        <p>
+          Questions, privacy requests, or complaints may be sent to
+          <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>.
+        </p>
+
+        <h2>I. How We Collect and Use Your Personal Information</h2>
+        <h3>(A) Device permissions that may be used by Piano Sight Reading</h3>
+        <h3>1. Microphone</h3>
+        <p>
+          If you enable microphone-based practice, the App uses microphone input on your
+          device to detect pitch in real time. Raw microphone audio is not uploaded to our
+          servers or retained by us. You may deny or revoke this permission and instead use a
+          compatible MIDI keyboard or features that do not require audio input.
+        </p>
+        <h3>2. Camera, photos, and files</h3>
+        <p>
+          The App accesses a camera, photo, PDF, MIDI, or other supported file only when you
+          actively select it for score import. We do not browse content you did not select.
+          If you save or export a result, the operating system may request permission to write
+          the file to a destination you choose.
+        </p>
+        <h3>3. Bluetooth and MIDI</h3>
+        <p>
+          Bluetooth or MIDI access is used to discover and connect a compatible digital piano
+          or keyboard. On Android 11 and earlier, the operating system may categorize
+          Bluetooth discovery as a location permission; the App does not use it to determine
+          or track your location.
+        </p>
+        <p>
+          This Bluetooth permission is separate from approximate region information that
+          may be derived from IP or network information for usage statistics. We do not
+          request GPS location for piano practice or score import.
+        </p>
+        <h3>4. Network access</h3>
+        <p>
+          Network access is used for sign-in, synchronization, score-import processing,
+          purchase verification, updates, support, and security. Basic on-device functions
+          may remain available offline, but cloud-dependent functions require a connection.
+        </p>
+        <h3>5. Notifications</h3>
+        <p>
+          If you permit notifications, the App may show practice reminders, service notices,
+          or task-status updates. You can disable notifications in the App or device settings.
+        </p>
+        <h3>6. Device and application information</h3>
+        <p>
+          To maintain compatibility and security, we may process device type, operating-system
+          version, App version, language, time zone, network type, IP address, crash details,
+          and a limited device or installation identifier. We do not use these details to
+          obtain precise location.
+        </p>
+
+        <h3>(B) Personal information we collect and use directly</h3>
+        <h3>1. Operating and securing the App</h3>
+        <p>
+          We process request timestamps, service logs, error and crash information, security
+          events, IP address, and limited device information to deliver requests, diagnose
+          failures, prevent abuse, protect accounts, and maintain the service.
+        </p>
+        <h3>2. Registration, authentication, and login</h3>
+        <p>
+          An offline local profile is stored on your device. A server guest account uses a
+          random account identifier and a device-held security credential. If you register
+          or sign in with a password, we process your username, password submitted for
+          authentication, optional nickname, account identifier, and session credentials.
+          If you choose Google Sign-In, we receive the identity token and the
+          email address, display name, and profile image that Google makes available under
+          your settings. We use that information to create or locate your account, display
+          your profile, and keep it secure.
+        </p>
+        <h3>3. Practice, score import, and synchronization</h3>
+        <p>
+          We process practice type, selected exercise or score, progress, accuracy, duration,
+          history, preferences, unlock state, and synchronization status so that you can
+          continue learning and view your records. When you import a score, we process the
+          selected image, PDF, MIDI file, filename, score title, composer information,
+          recognition result, and your corrections to perform the requested import and manage
+          your personal score library.
+        </p>
+        <p>
+          We do not use private scores or microphone content to train a public generative-AI
+          model. If you send feedback or a support request, we process the message, selected
+          diagnostics or attachment, and any optional contact information you provide.
+        </p>
+        <h3>4. Membership, orders, and fraud prevention</h3>
+        <p>
+          For a purchase, we process the platform, product identifier, order or transaction
+          identifier, purchase time, receipt or verification data, currency, status, and
+          membership term. Apple or Google processes payment details; we do not receive your
+          full bank-card number. We use transaction data to verify entitlement, restore a
+          purchase, respond to a refund, resolve disputes, and prevent fraud.
+        </p>
+        <h3>5. Usage statistics and diagnostics</h3>
+        <p>
+          After applicable privacy consent, released store versions use Umeng analytics to
+          understand App use and stability. Information may include a device or installation
+          identifier, device model, operating system and App versions, language, time zone,
+          network information and IP address, approximate region, sessions, practice-page
+          visits, practice starts and exits, selected input mode, exercise length, and note
+          selection summaries. Crash and performance information may be processed for
+          troubleshooting. Such records may be associated with a device, installation, or
+          account rather than being anonymous.
+        </p>
+        <p>
+          The current Android release does not collect the Google Advertising ID. Android
+          ID and SDK-generated identifiers used for statistics are different identifiers.
+          The information available to a provider depends on the platform, SDK version,
+          configuration, and permissions. Analytics events do not include your password,
+          raw microphone audio, or uploaded score images and files.
+        </p>
+        <h3>(C) Changes to the purpose of collection or use</h3>
+        <p>
+          We will not use personal information for a materially incompatible new purpose
+          without giving notice and obtaining consent where required. If a new purpose is
+          reasonably compatible with the original purpose and law permits it, we will still
+          update this Policy when the change is material.
+        </p>
+        <h3>(D) Processing without consent where permitted by law</h3>
+        <p>
+          Applicable law may allow or require processing without consent, for example to
+          perform a contract you requested, comply with law, protect life or significant
+          property interests in an emergency, respond to lawful authorities, conduct news or
+          public-interest activities within legal limits, process information you lawfully
+          made public, or maintain safe and stable operation. We rely on these grounds only to
+          the extent the law permits.
+        </p>
+
+        <h2>II. How We Use Cookies and Similar Technologies</h2>
+        <h3>(A) Keeping products and services secure and efficient</h3>
+        <p>
+          The mobile App does not rely on browser cookies for its core practice functions. It
+          may use secure local storage for authentication, consent, settings, and a guest
+          credential. Server-side security logs may associate a request with an account or
+          installation to prevent abuse and maintain sessions.
+        </p>
+        <h3>(B) Providing a simpler access experience</h3>
+        <p>
+          These legal webpages use the <strong>lang</strong> URL parameter to display English
+          or Chinese. They do not use a cookie or local-storage preference for language. If
+          we later introduce non-essential cookies or similar tracking, we will provide notice
+          and a choice where required.
+        </p>
+        <p>
+          The official website may save your selected display language in browser local
+          storage. Ordinary web requests also provide IP address and request information
+          for serving pages and maintaining security. Browsing the public website does not
+          activate the mobile App’s Umeng SDK.
+        </p>
+
+        <h2>III. How We Store Your Personal Information</h2>
+        <h3>(A) Storage locations</h3>
+        <p>
+          Information is processed on systems operated by us and our contracted service
+          providers in locations needed to deliver the App. Information may therefore be
+          processed outside your country or region. Where law requires a transfer mechanism,
+          contractual protection, security assessment, certification, or separate consent,
+          we will use the applicable safeguard.
+        </p>
+        <h3>(B) Retention periods</h3>
+        <p>
+          We retain information only for the shortest period reasonably necessary for the
+          stated purpose, subject to legal obligations and backup rotation:
+        </p>
+        <p class="indent">
+          (1) Account and cloud practice data are generally retained while the account is
+          active and are deleted or de-identified after final account deletion.
+        </p>
+        <p class="indent">
+          (2) Original score-import images, PDFs, and MIDI files are normally retained for no
+          more than seven days after the task ends for confirmation, retry, and recovery, then
+          enter deletion. A personal score you choose to keep remains until you delete it or
+          the account is finally deleted.
+        </p>
+        <p class="indent">
+          (3) Support, security, and technical logs are retained for a limited period based on
+          troubleshooting, security, and legal needs, then deleted or de-identified.
+        </p>
+        <p class="indent">
+          (4) We retain only the minimum order records needed for accounting, tax, payment
+          disputes, refund administration, and fraud prevention for the legally required or
+          permitted period. Unneeded raw payment parameters and callback bodies are deleted.
+        </p>
+
+        <h2>IV. How We Share, Transfer, or Publicly Disclose Personal Information</h2>
+        <h3>(A) Sharing and transfer</h3>
+        <p>
+          We do not sell personal information. We use the providers below to deliver
+          authentication, purchases, score storage, statistics, and diagnostics. A provider’s
+          independently described processing is explained in its linked privacy policy;
+          our use of a statistics SDK is not a guarantee that its identifiers are anonymous.
+        </p>
+        <h3>1. Third-party SDKs</h3>
+        <section class="provider">
+          <h4>Google Sign-In</h4>
+          <dl>
+            <div>
+              <dt>When used</dt>
+              <dd>Used only when you choose Google authentication.</dd>
+            </div>
+            <div>
+              <dt>Information provided</dt>
+              <dd>It provides an identity token and account information authorized by you.</dd>
+            </div>
+            <div>
+              <dt>Privacy policy</dt>
+              <dd><a href="https://policies.google.com/privacy">Google Privacy Policy</a></dd>
+            </div>
+          </dl>
+        </section>
+        <section class="provider">
+          <h4>Umeng analytics</h4>
+          <dl>
+            <div>
+              <dt>Purpose and conditions</dt>
+              <dd>Used in released versions only after applicable privacy consent to understand feature use, stability, and crashes.</dd>
+            </div>
+            <div>
+              <dt>Information processed</dt>
+              <dd>Device and installation identifiers (such as Android ID or a vendor/SDK identifier where available), device and App information, network/IP and approximate region information, sessions, practice interactions, and diagnostic information. The current Android SDK does not obtain the Google Advertising ID.</dd>
+            </div>
+            <div>
+              <dt>Provider processing</dt>
+              <dd>Umeng’s policy describes device/network data processing, de-identified group analysis, and data services that may support marketing or advertising optimization. Availability and use of particular fields depend on the SDK and configuration. We use the integrated SDK for App statistics and diagnostics; we do not display third-party ads or send private scores or microphone recordings as analytics events.</dd>
+            </div>
+            <div>
+              <dt>Privacy policy</dt>
+              <dd><a href="https://www.umeng.com/page/policy/">Umeng Privacy Policy</a></dd>
+            </div>
+          </dl>
+        </section>
+        <h3>2. Third-party services</h3>
+        <section class="provider">
+          <h4>Apple App Store and Google Play</h4>
+          <dl>
+            <div>
+              <dt>Purpose</dt>
+              <dd>Distribute the App and process purchases, payment, restoration, and refunds.</dd>
+            </div>
+            <div>
+              <dt>Information received</dt>
+              <dd>We receive transaction and entitlement information, not full card details.</dd>
+            </div>
+            <div>
+              <dt>Privacy policies</dt>
+              <dd><a href="https://www.apple.com/legal/privacy/">Apple Privacy Policy</a><br /><a href="https://policies.google.com/privacy">Google Privacy Policy</a></dd>
+            </div>
+          </dl>
+        </section>
+        <section class="provider">
+          <h4>Alibaba Cloud OSS</h4>
+          <dl>
+            <div>
+              <dt>Purpose</dt>
+              <dd>To complete import and synchronization.</dd>
+            </div>
+            <div>
+              <dt>Information stored</dt>
+              <dd>Selected score source files and larger structured score content.</dd>
+            </div>
+            <div>
+              <dt>Storage</dt>
+              <dd>Controlled private object storage.</dd>
+            </div>
+            <div>
+              <dt>Privacy policy</dt>
+              <dd><a href="https://www.alibabacloud.com/help/en/legal/latest/privacy-policy">Alibaba Cloud Privacy Policy</a></dd>
+            </div>
+          </dl>
+        </section>
+        <h3>3. Assessment and control of recipients</h3>
+        <p>
+          Before sharing personal information, we assess whether the recipient has a lawful
+          purpose, limit the data and retention period, require confidentiality and security,
+          and prohibit unauthorized use. A provider may act independently where the law or
+          its platform terms make it a separate controller, such as an application store.
+        </p>
+        <h3>4. Transfer in a merger or reorganization</h3>
+        <p>
+          If our business is involved in a merger, acquisition, financing, asset transfer,
+          insolvency, or reorganization, personal information may be transferred as part of
+          that transaction. We will require the recipient to continue protecting it under
+          this Policy or provide legally required notice and choices.
+        </p>
+        <h3>(B) Public disclosure</h3>
+        <p>
+          We do not publicly disclose your personal information or private scores unless you
+          direct us to do so, disclosure is necessary to protect vital interests in an
+          emergency, or law requires it. Where consent is legally required, we will obtain it
+          separately.
+        </p>
+        <h3>(C) Sharing, transfer, or disclosure without consent where permitted</h3>
+        <p>
+          We may disclose information without consent only where applicable law permits or
+          requires it, such as a valid court order, lawful government request, emergency
+          protection of life or property, investigation of fraud or security incidents, or
+          establishment and defense of legal claims.
+        </p>
+
+        <h2>V. How We Protect Personal Information</h2>
+        <p>
+          We use access controls, authentication, encrypted transmission where appropriate,
+          private object storage, least-privilege permissions, monitoring, backup controls,
+          and incident-response procedures intended to protect information. Access is limited
+          to personnel and providers who need it for authorized duties.
+        </p>
+        <p>
+          No internet transmission or storage system is completely secure. If a personal-data
+          incident is likely to create a legally relevant risk, we will investigate, contain,
+          remediate, document, and notify affected users or authorities as required by law.
+        </p>
+
+        <h2 id="privacy-choices-en">VI. Managing Your Personal Information</h2>
+        <h3>1. Accessing, correcting, or obtaining a copy</h3>
+        <p>
+          You can view or update available account settings, practice history, preferences,
+          and personal scores in the App. You may contact us to request access, correction, or
+          a portable copy where applicable. We may verify identity before fulfilling a request.
+        </p>
+        <h3>2. Deleting information and withdrawing choices</h3>
+        <p>
+          You may delete supported practice records or personal scores through available App
+          controls and revoke device permissions in system settings. Withdrawal does not make
+          earlier lawful processing unlawful, and a feature may stop working if its required
+          permission is withdrawn. You may also ask us to delete information where the law
+          provides that right.
+        </p>
+        <h3>3. Deleting your account</h3>
+        <p>
+          Use the deletion option in the App’s account page. The account is locked and signed
+          out immediately, followed by a 30-day revocation period before final deletion. If
+          you cannot access the App, contact support for identity verification and assistance.
+          Details appear in the
+          <a href="../account-deletion/?lang=en">Account Deletion Guide</a>.
+        </p>
+        <h3>4. Complaints and regional privacy rights</h3>
+        <p>
+          Depending on your location, you may have rights to know, access, correct, delete,
+          restrict or object to processing, withdraw consent, obtain portability, and complain
+          to a data-protection authority. EEA and United Kingdom users may consult the
+          <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/">GDPR</a>. California
+          users may consult the
+          <a href="https://oag.ca.gov/privacy/ccpa">California Attorney General’s CCPA page</a>.
+          We will not discriminate against you for exercising an applicable privacy right.
+        </p>
+        <h3>5. Accessing this Privacy Policy</h3>
+        <p>
+          This Policy is available from the App’s privacy and legal links and at its current
+          public URL. You may switch between English and Chinese with the control at the top of
+          this page. English is the default version.
+        </p>
+        <h3>6. Analytics and tracking choices</h3>
+        <p>
+          Before privacy consent, the App does not formally initialize Umeng analytics. To
+          request withdrawal of analytics consent or deletion of related information, contact
+          <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>. Withdrawing a
+          device permission does not itself delete information already held by a provider.
+          An operating-system advertising or tracking setting controls the corresponding
+          identifier or tracking authorization, not all App statistics.
+        </p>
+        <p>
+          Apple uses “tracking” to mean linking App data with other companies’ data for
+          targeted advertising or advertising measurement, or sharing it with a data broker.
+          A device identifier or ordinary App analytics alone does not establish that use.
+          Any new processing that requires separate consent will be disclosed and will not
+          begin before that consent is obtained.
+        </p>
+
+        <h2>VII. Minors</h2>
+        <p>
+          The App serves a general music-learning audience and is not directed specifically
+          to children. If you are below the digital-consent age applicable where you live, use
+          the App only with consent and guidance from a parent or legal guardian. Guardians
+          should supervise permissions, uploads, purchases, and account choices.
+        </p>
+        <p>
+          If we learn that we processed a child’s personal information without consent
+          required by applicable law, we will take reasonable steps to restrict or delete it.
+          A guardian may contact us to exercise the child’s applicable rights.
+        </p>
+
+        <h2>VIII. Changes and Notices</h2>
+        <p>
+          We may update this Policy to reflect changes in law, security, technology, or App
+          functions. We will post the revised date and provide additional notice for a
+          material change. Where law requires consent, the new processing will not begin until
+          valid consent is obtained.
+        </p>
+
+        <h2>IX. Other</h2>
+        <p>
+          This Policy should be read with the
+          <a href="../terms/?lang=en">User Agreement</a>,
+          <a href="../membership/?lang=en">Membership Agreement</a>, and
+          <a href="../account-deletion/?lang=en">Account Deletion Guide</a>. If a provision is
+          invalid, the remaining provisions remain effective. This English version controls
+          if it conflicts with a translation, without limiting mandatory privacy or consumer
+          rights under applicable law.
+        </p>
+
+        <h2>X. How to Contact Us</h2>
+        <p>
+          Data controller: Lumen Labs Studio.<br />
+          Privacy and support email:
+          <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>.
+        </p>
+        <p>
+          Please describe your request and the account concerned without sending passwords or
+          full payment-card details. We may ask for information reasonably necessary to verify
+          identity and protect the account. We will respond within the period required by
+          applicable law.
+        </p>
+      </div>
+
+      <div class="content" id="privacy-zh" lang="zh-CN" data-lang-content="zh">
+        <h1>“钢琴视奏”隐私政策</h1>
+
+        <p><strong>更新日期：2026年10月6日</strong></p>
+        <p><strong>生效日期：2026年10月6日</strong></p>
+
+        <p>
+          位于中国的 Lumen Labs Studio（以下简称“Lumen Labs”“我们”或“我方”）运营“钢琴视奏”（App Store 名称：Piano Sight Reading: Notes，亦称 Piano Sight Reading，以下简称“本应用”）及官方网站 <a href="https://www.lumentrain.com/">www.lumentrain.com</a>。我们重视您的隐私，本政策说明我们处理哪些个人信息、处理目的、保存期限、共享情形以及您可以作出的选择。
+        </p>
+        <p>
+          请在使用本应用前阅读本政策。如果您不同意本政策所述的必要处理，请不要使用相关服务。可选设备权限始终由您控制，您可以在设备设置中进行调整。
+        </p>
+        <p>
+          如有隐私请求、疑问或投诉，请发送邮件至
+          <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>。
+        </p>
+
+        <h2>一、我们如何收集和使用您的个人信息</h2>
+        <h3>（一）您在使用“钢琴视奏”相关功能时，可能使用以下设备权限</h3>
+        <h3>1. 麦克风权限</h3>
+        <p>
+          当您启用麦克风练习时，本应用在您的设备上使用麦克风输入进行实时音高识别。我们不会将原始麦克风音频上传至服务器，也不会保存该录音。您可以拒绝或撤回权限，改用兼容的 MIDI 键盘或无需音频输入的功能。
+        </p>
+        <h3>2. 相机、照片和文件权限</h3>
+        <p>
+          只有当您主动选择图片、PDF、MIDI 或其他支持的文件用于曲谱导入时，本应用才会访问对应相机、照片或文件。我们不会浏览您未选择的内容。当您保存或导出结果时，操作系统可能要求获得写入您所选位置的权限。
+        </p>
+        <h3>3. 蓝牙与 MIDI 权限</h3>
+        <p>
+          蓝牙或 MIDI 权限用于发现并连接兼容的电子琴。Android 11 及更早版本可能将蓝牙发现归类为位置权限；本应用不会使用该权限确定或追踪您的位置。
+        </p>
+        <p>
+          此蓝牙权限不同于使用统计中可能依据 IP 或网络信息推断的粗略地区。本应用不为钢琴练习或曲谱导入请求 GPS 位置。
+        </p>
+        <h3>4. 网络访问权限</h3>
+        <p>
+          网络用于登录、同步、曲谱导入处理、购买验证、更新、支持和安全保障。部分设备端基础功能可以离线使用，但依赖云端的功能需要网络连接。
+        </p>
+        <h3>5. 通知权限</h3>
+        <p>
+          在您允许后，本应用可以显示练习提醒、服务通知或任务状态更新。您可以在本应用或设备设置中关闭通知。
+        </p>
+        <h3>6. 设备和应用信息</h3>
+        <p>
+          为维护兼容性和安全，我们可能处理设备类型、操作系统版本、应用版本、语言、时区、网络类型、IP 地址、崩溃信息以及有限的设备或安装标识。我们不会利用这些信息获取精确位置。
+        </p>
+
+        <h3>（二）我们直接收集与使用您的个人信息</h3>
+        <h3>1. 保障本应用和服务正常、安全运行</h3>
+        <p>
+          我们处理请求时间、服务日志、错误与崩溃信息、安全事件、IP 地址和有限设备信息，用于完成请求、诊断故障、防止滥用、保护账号和维护服务。
+        </p>
+        <h3>2. 注册、认证和登录</h3>
+        <p>
+          离线本地身份保存在您的设备上；服务端游客账号使用随机账号标识和设备保存的安全凭证。使用密码注册或登录时，我们处理用户名、用于认证的密码、可选昵称、账号标识和会话凭证。如果您选择 Google 登录，我们会接收身份令牌，以及 Google 根据您的设置提供的邮箱、显示名称和头像，用于创建或查找账号、展示资料并保护账号安全。
+        </p>
+        <h3>3. 练习、曲谱导入与同步</h3>
+        <p>
+          我们处理练习类型、所选练习或曲谱、进度、准确率、时长、历史记录、偏好、解锁状态和同步状态，使您能够继续学习并查看记录。当您导入曲谱时，我们处理您选择的图片、PDF、MIDI 文件、文件名、曲谱标题、作曲者信息、识别结果和修改内容，以完成导入并管理个人曲谱库。
+        </p>
+        <p>
+          我们不会使用私人曲谱或麦克风内容训练面向公众的生成式人工智能模型。您提交反馈或支持请求时，我们会处理消息、您选择的诊断信息或附件，以及您自愿提供的联系信息。
+        </p>
+        <h3>4. 会员、订单与反欺诈</h3>
+        <p>
+          发生购买时，我们处理平台、商品标识、订单或交易标识、购买时间、收据或验证数据、币种、状态和会员期限。支付信息由 Apple 或 Google 处理，我们不会获得完整银行卡号。交易数据用于验证权益、恢复购买、响应退款、处理争议和防止欺诈。
+        </p>
+        <h3>5. 使用统计与诊断</h3>
+        <p>
+          取得适用的隐私同意后，商店正式版本使用友盟分析了解应用使用情况和稳定性。相关信息可能包括设备或安装标识、设备型号、操作系统与应用版本、语言、时区、网络信息及 IP 地址、粗略地区、会话、进入练习页、开始和退出练习、所选输入方式、题量及音符选择汇总。崩溃与性能信息可能用于排查问题。这些记录可能关联到设备、安装实例或账号，并非必然属于匿名信息。
+        </p>
+        <p>
+          当前 Android 正式版本不收集 Google 广告 ID。用于统计的 Android ID 和 SDK 生成的标识属于不同的标识。服务商可处理的具体信息取决于平台、SDK 版本、配置及权限。统计事件不包含您的密码、原始麦克风音频或上传的曲谱图片和文件。
+        </p>
+        <h3>（三）收集、使用目的变更的处理</h3>
+        <p>
+          未经通知并在需要时取得同意，我们不会将个人信息用于实质上不相容的新目的。若新目的与原目的合理相容且法律允许，我们仍会在发生重大变化时更新本政策。
+        </p>
+        <h3>（四）依法无需同意的处理</h3>
+        <p>
+          适用法律可能允许或要求我们在无需同意的情况下处理信息，例如履行您请求的合同、履行法定义务、紧急保护生命或重大财产权益、响应有权机关、在法定范围内开展新闻或公共利益活动、处理您依法公开的信息，或维护服务安全稳定运行。我们仅在法律允许的范围内依赖这些依据。
+        </p>
+
+        <h2>二、我们如何使用 Cookies 和同类技术</h2>
+        <h3>（一）保障产品与服务安全、高效运转</h3>
+        <p>
+          移动应用的核心练习功能不依赖浏览器 Cookie。本应用可能使用设备安全存储保存认证信息、同意状态、设置和游客凭证。服务器安全日志可能把请求与账号或安装实例关联，用于防止滥用和维护会话。
+        </p>
+        <h3>（二）提供更便捷的访问体验</h3>
+        <p>
+          本法律页面通过网址中的 <strong>lang</strong> 参数显示英文或中文，不使用 Cookie 或本地存储保存语言偏好。若以后引入非必要 Cookie 或类似追踪技术，我们将依法提供说明和选择。
+        </p>
+        <p>
+          官网可能使用浏览器本地存储保存您选择的显示语言。正常网页请求也会提供 IP 地址和请求信息，用于提供页面与维护安全。仅浏览公开官网不会启用移动应用的友盟 SDK。
+        </p>
+
+        <h2>三、我们如何存储您的个人信息</h2>
+        <h3>（一）信息存储地点</h3>
+        <p>
+          信息由我们及受托服务商在提供本应用所需的地点处理，因此可能在您的国家或地区之外处理。适用法律要求跨境传输机制、合同保护、安全评估、认证或单独同意时，我们将采取相应保障措施。
+        </p>
+        <h3>（二）存储期限</h3>
+        <p>除法定义务和受限备份轮换外，我们只在实现所述目的所需的最短合理期间内保存信息：</p>
+        <p class="indent">（1）账号和云端练习数据通常在账号有效期间保存，在账号最终注销后删除或去标识化。</p>
+        <p class="indent">
+          （2）曲谱导入的原始图片、PDF 和 MIDI 通常在任务结束后最多保存 7 天，用于确认、重试和故障恢复，随后进入删除流程；您主动保存的个人曲谱保留到您删除或账号最终注销。
+        </p>
+        <p class="indent">（3）支持、安全和技术日志根据排障、安全与法律需要在有限期间内保存，随后删除或去标识化。</p>
+        <p class="indent">
+          （4）我们仅在会计、税务、支付争议、退款处理和反欺诈所需的法定或许可期限内保存最少订单记录，并删除不再需要的原始支付参数和回调正文。
+        </p>
+
+        <h2>四、我们如何共享、转让、公开披露您的个人信息</h2>
+        <h3>（一）个人信息的共享、转让</h3>
+        <p>
+          我们不出售个人信息。我们使用以下服务商提供认证、购买、曲谱存储、统计和诊断服务。服务商独立说明的数据处理详见其隐私政策；使用统计 SDK 并不代表其中的标识必然属于匿名信息。
+        </p>
+        <h3>1. 第三方 SDK</h3>
+        <section class="provider">
+          <h4>Google Sign-In</h4>
+          <dl>
+            <div>
+              <dt>使用场景</dt>
+              <dd>仅在您选择 Google 认证时使用。</dd>
+            </div>
+            <div>
+              <dt>提供的信息</dt>
+              <dd>向我们提供身份令牌及您授权的账号资料。</dd>
+            </div>
+            <div>
+              <dt>隐私政策</dt>
+              <dd><a href="https://policies.google.com/privacy">Google 隐私政策</a></dd>
+            </div>
+          </dl>
+        </section>
+        <section class="provider">
+          <h4>友盟分析</h4>
+          <dl>
+            <div>
+              <dt>使用目的与条件</dt>
+              <dd>仅在取得适用的隐私同意后，用于发布版本的功能使用、稳定性和崩溃分析。</dd>
+            </div>
+            <div>
+              <dt>处理的信息</dt>
+              <dd>设备和安装标识（如可获取的 Android ID、供应商或 SDK 标识）、设备与应用信息、网络/IP 和粗略地区信息、会话、练习交互及诊断信息。当前 Android SDK 不获取 Google 广告 ID。</dd>
+            </div>
+            <div>
+              <dt>服务商的处理规则</dt>
+              <dd>友盟政策说明了设备和网络数据处理、去标识化人群分析及可能支持营销或广告优化的数据服务。具体字段的可用性和用途取决于 SDK 及配置。我们使用所集成的 SDK 进行应用统计与诊断，不展示第三方广告，也不将私人曲谱或麦克风录音作为统计事件发送。</dd>
+            </div>
+            <div>
+              <dt>隐私政策</dt>
+              <dd><a href="https://www.umeng.com/page/policy/">友盟隐私政策</a></dd>
+            </div>
+          </dl>
+        </section>
+        <h3>2. 第三方服务</h3>
+        <section class="provider">
+          <h4>Apple App Store 与 Google Play</h4>
+          <dl>
+            <div>
+              <dt>使用目的</dt>
+              <dd>用于分发本应用并处理购买、支付、恢复和退款。</dd>
+            </div>
+            <div>
+              <dt>接收的信息</dt>
+              <dd>我们接收交易及权益信息，不会获得完整银行卡资料。</dd>
+            </div>
+            <div>
+              <dt>隐私政策</dt>
+              <dd><a href="https://www.apple.com/legal/privacy/">Apple 隐私政策</a><br /><a href="https://policies.google.com/privacy">Google 隐私政策</a></dd>
+            </div>
+          </dl>
+        </section>
+        <section class="provider">
+          <h4>阿里云 OSS</h4>
+          <dl>
+            <div>
+              <dt>使用目的</dt>
+              <dd>用于完成导入和同步。</dd>
+            </div>
+            <div>
+              <dt>保存的信息</dt>
+              <dd>您选择的曲谱源文件和较大的结构化曲谱内容。</dd>
+            </div>
+            <div>
+              <dt>存储方式</dt>
+              <dd>受控的私有对象存储。</dd>
+            </div>
+            <div>
+              <dt>隐私政策</dt>
+              <dd><a href="https://www.alibabacloud.com/help/en/legal/latest/privacy-policy">阿里云隐私政策</a></dd>
+            </div>
+          </dl>
+        </section>
+        <h3>3. 对接收方的评估和约束</h3>
+        <p>
+          共享前，我们会评估接收方是否具有合法目的，限制信息范围和保存期限，要求保密与安全，并禁止未经授权的使用。若法律或平台规则使服务商成为独立个人信息处理者，例如应用商店，则其独立政策同时适用。
+        </p>
+        <h3>4. 合并、收购或重组时的转让</h3>
+        <p>
+          若我们的业务发生合并、收购、融资、资产转让、破产或重组，个人信息可能随交易转移。我们将要求接收方继续按照本政策保护信息，或依法向您提供通知和选择。
+        </p>
+        <h3>（二）个人信息的公开披露</h3>
+        <p>
+          除非您明确指示、紧急保护重大生命权益所必需或法律要求，我们不会公开披露您的个人信息或私人曲谱。依法需要同意时，我们会另行取得同意。
+        </p>
+        <h3>（三）依法无需同意的共享、转让或披露</h3>
+        <p>
+          我们仅在适用法律允许或要求时无需同意披露信息，例如执行有效法院命令或合法政府要求、紧急保护生命或财产、调查欺诈或安全事件，以及提出、行使或抗辩法律请求。
+        </p>
+
+        <h2>五、我们如何保护您的个人信息安全</h2>
+        <p>
+          我们采用访问控制、身份认证、适当的传输加密、私有对象存储、最小权限、监控、备份控制和事件响应流程保护信息。只有因授权职责确有需要的人员和服务商才能访问相关信息。
+        </p>
+        <p>
+          互联网传输和存储系统都无法保证绝对安全。若个人信息事件可能造成法律所关注的风险，我们将依法进行调查、控制、修复和记录，并通知受影响用户或主管机关。
+        </p>
+
+        <h2 id="privacy-choices-zh">六、管理您的个人信息</h2>
+        <h3>1. 查询、更正或取得副本</h3>
+        <p>
+          您可以在本应用中查看或更新可用的账号设置、练习历史、偏好和个人曲谱。您也可以联系我们依法请求访问、更正或取得可携带副本。为保护账号，我们可能在处理请求前核验身份。
+        </p>
+        <h3>2. 删除信息和撤回选择</h3>
+        <p>
+          您可以通过应用内可用功能删除支持的练习记录或个人曲谱，并在系统设置中撤回设备权限。撤回不会影响撤回前处理行为的合法性；若撤回必要权限，对应功能可能停止工作。适用法律赋予删除权时，您也可以联系我们提出请求。
+        </p>
+        <h3>3. 注销账号</h3>
+        <p>
+          您可以在应用内账号页面使用注销功能。账号会立即锁定并退出登录，随后进入 30 天撤销期，届满后最终删除。无法使用本应用时，请联系支持并完成身份核验。详见<a href="../account-deletion/?lang=zh">《账号注销说明》</a>。
+        </p>
+        <h3>4. 投诉及属地隐私权</h3>
+        <p>
+          根据您所在地区，您可能享有知情、访问、更正、删除、限制或反对处理、撤回同意、数据可携以及向监管机关投诉的权利。欧洲经济区及英国用户可以查阅<a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/">GDPR</a>；加州用户可以查阅<a href="https://oag.ca.gov/privacy/ccpa">California Attorney General 的 CCPA 页面</a>。我们不会因您依法行使隐私权而歧视您。
+        </p>
+        <h3>5. 访问隐私政策</h3>
+        <p>
+          您可以通过本应用的隐私和法律链接以及当前公开网址访问本政策，并使用页面顶部按钮切换英文和中文。页面默认显示英文。
+        </p>
+        <h3>6. 统计与追踪选择</h3>
+        <p>
+          用户同意隐私政策前，本应用不会正式初始化友盟分析。若您希望撤回统计同意或删除相关信息，请联系 <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>。撤回设备权限本身不会删除服务商已保存的信息；操作系统中的广告或追踪设置控制对应标识或追踪授权，不会关闭所有应用统计。
+        </p>
+        <p>
+          Apple 所称的“追踪”，是指将应用数据与其他公司的数据关联用于定向广告或广告效果评估，或与数据代理商共享。设备标识或一般应用统计本身并不等同于该用途。对于依法需要单独同意的新处理，我们会另行说明，并在取得同意前不开始处理。
+        </p>
+
+        <h2>七、未成年人条款</h2>
+        <p>
+          本应用面向一般音乐学习用户，并非专门面向儿童。若您未达到所在地适用的数字同意年龄，请仅在父母或其他法定监护人同意和指导下使用本应用。监护人应监督权限、上传、购买和账号选择。
+        </p>
+        <p>
+          若我们发现儿童个人信息在未取得适用法律要求的同意时被处理，我们将采取合理措施限制或删除相关信息。监护人可以联系我们行使儿童依法享有的权利。
+        </p>
+
+        <h2>八、隐私政策的修订和通知</h2>
+        <p>
+          我们可能因法律、安全、技术或应用功能变化更新本政策。我们会标明新的更新日期，并对重大变更提供额外通知。依法需要同意时，在取得有效同意前不会开始新的处理。
+        </p>
+
+        <h2>九、其他</h2>
+        <p>
+          本政策应与<a href="../terms/?lang=zh">《用户协议》</a>、<a href="../membership/?lang=zh">《会员服务协议》</a>和<a href="../account-deletion/?lang=zh">《账号注销说明》</a>一并阅读。若某项条款无效，其他条款继续有效。中英文版本不一致时，以英文版本为准，但不限制适用法律赋予您的强制性隐私或消费者权利。
+        </p>
+
+        <h2>十、如何联系我们</h2>
+        <p>
+          个人信息处理者：Lumen Labs Studio。<br />
+          隐私与支持邮箱：<a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>。
+        </p>
+        <p>
+          请说明您的请求和相关账号，但不要发送密码或完整银行卡信息。为保护账号，我们可能要求提供合理必要的信息核验身份，并将在适用法律要求的期限内回复。
+        </p>
       </div>
     </div>
-  </header>
 
-  <main class="legal-shell" id="legal-content" tabindex="-1">
-    <article class="legal-document" data-lang-content="zh">
-      <p class="document-kicker">Piano Sight Reading · Legal</p>
-      <h1>隐私政策</h1>
-      <div class="document-meta">
-        <p><strong>生效日期：</strong>2026 年 9 月 17 日</p>
-        <p><strong>最后更新：</strong>2026 年 9 月 17 日</p>
-        <p><strong>个人信息处理者：</strong>Lumen Labs Studio（中国）</p>
-      </div>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var button = document.querySelector("[data-language-toggle]");
+        var titles = {
+          en: "Piano Sight Reading Privacy Policy",
+          zh: "“钢琴视奏”隐私政策",
+        };
 
-      <p>Lumen Labs Studio（以下简称“我们”）重视您的隐私。本政策适用于“钢琴视奏”（Piano Sight Reading）应用、相关网站和支持服务，说明我们收集哪些信息、为何处理、与谁共享、保存多久，以及您如何行使权利。</p>
-      <p>若您不同意本政策，请不要向我们提交个人信息，并停止使用需要相关信息的功能。设备本地且无需账号的部分练习功能可能仍可使用。</p>
+        function render(language) {
+          root.dataset.language = language;
+          root.lang = language === "zh" ? "zh-CN" : "en";
+          document.title = titles[language];
+          button.textContent = language === "zh" ? "EN" : "中";
+          button.setAttribute(
+            "aria-label",
+            language === "zh" ? "Switch to English" : "切换到中文",
+          );
+          button.title =
+            language === "zh" ? "Switch to English" : "切换到中文";
+        }
 
-      <h2>1. 我们的角色与联系方式</h2>
-      <p>对本应用中由我们决定处理目的和方式的个人信息，Lumen Labs Studio 是个人信息处理者或适用法律下的数据控制者。</p>
-      <p>隐私咨询、权利请求或投诉请发送至 <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>。为保护账号，我们可能需要核验您与账号或请求数据的关系，但不会要求您提供密码或完整支付卡信息。</p>
+        button.addEventListener("click", function () {
+          var language = root.dataset.language === "zh" ? "en" : "zh";
+          var url = new URL(window.location.href);
+          url.searchParams.set("lang", language);
+          window.history.replaceState({}, "", url);
+          render(language);
+          window.scrollTo(0, 0);
+        });
 
-      <h2>2. 我们处理的信息</h2>
-      <table class="data-table">
-        <thead><tr><th>类别</th><th>示例</th><th>主要用途</th></tr></thead>
-        <tbody>
-          <tr><td>账号与身份</td><td>用户 ID、邮箱、昵称、头像、登录方式、脱敏身份标识、游客恢复凭证的哈希值</td><td>创建和保护账号、登录、跨设备识别、客服核验</td></tr>
-          <tr><td>练习与偏好</td><td>练习类型、时长、进度、准确率、错误位置、解锁记录、连续练习天数、App 设置</td><td>显示历史和学习进度、同步记录、提供练习体验</td></tr>
-          <tr><td>曲谱与用户内容</td><td>您选择的图片、PDF、MIDI、文件名、曲谱标题、作曲者、识别和校对结果</td><td>完成导入、识别、编辑、保存及跨设备访问</td></tr>
-          <tr><td>设备与诊断</td><td>系统类型、App 版本、设备和网络概况、语言、时区、崩溃和性能日志、请求追踪标识</td><td>兼容性、安全、防滥用、故障定位和服务改进</td></tr>
-          <tr><td>购买与会员</td><td>商品、订单号、商店交易标识、金额、币种、状态、会员开始与结束时间</td><td>验单、开通权益、恢复购买、退款和争议处理</td></tr>
-          <tr><td>反馈与支持</td><td>反馈内容、可选联系方式、您提供的诊断信息及往来记录</td><td>回答请求、解决问题、改进服务</td></tr>
-          <tr><td>使用分析</td><td>功能访问、页面和事件、会话概况、粗略设备与网络属性</td><td>在获得所需同意后统计使用情况和产品质量</td></tr>
-        </tbody>
-      </table>
-
-      <h2>3. 设备权限与本地处理</h2>
-      <ul>
-        <li><strong>麦克风：</strong>用于设备端实时音高检测。我们不上传或保存您的原始麦克风录音。</li>
-        <li><strong>相机、照片或文件：</strong>仅在您主动选择时读取用于曲谱导入的图片、PDF 或 MIDI。我们不会浏览未选择的内容。</li>
-        <li><strong>蓝牙与 MIDI：</strong>用于发现和连接兼容的电子琴。Android 11 及更早版本可能把蓝牙发现权限归类为位置权限；本应用不会据此追踪您的位置。</li>
-        <li><strong>通知：</strong>在您允许后发送本地练习提醒。您可随时在系统设置中关闭。</li>
-      </ul>
-
-      <h2>4. 信息来源</h2>
-      <p>我们从您直接提供的内容、您使用本应用时自动产生的数据、您的设备，以及您选择使用的 Google、Apple App Store 或 Google Play 等第三方获得必要信息。我们不会从数据经纪商购买个人信息。</p>
-
-      <h2>5. 处理目的与法律基础</h2>
-      <p>根据适用法律，我们基于以下一种或多种理由处理信息：</p>
-      <ul>
-        <li><strong>履行合同：</strong>创建账号、提供练习、同步、曲谱导入、订单和会员服务。</li>
-        <li><strong>您的同意：</strong>启用非必要分析、设备权限或法律要求另行同意的处理。您可以撤回同意，不影响撤回前处理的合法性。</li>
-        <li><strong>合法利益：</strong>维护安全、预防欺诈、定位故障、改善性能并保护用户和服务，但会衡量对您权益的影响。</li>
-        <li><strong>法律义务：</strong>税务、会计、消费者保护、支付争议、执法请求和其他法定义务。</li>
-        <li><strong>保护重要利益或公共利益：</strong>仅在适用法律允许且确有必要时使用。</li>
-      </ul>
-      <p>我们不会使用您的私人曲谱或麦克风内容训练面向公众的生成式人工智能模型。</p>
-
-      <h2>6. 第三方登录、商店和服务商</h2>
-      <p>我们只向提供功能所必需的接收方披露最少信息：</p>
-      <ul>
-        <li><strong>Google Sign-In：</strong>在您选择 Google 登录时接收身份令牌以及 Google 提供的邮箱、姓名和头像。参见 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google 隐私政策</a>。</li>
-        <li><strong>Apple App Store 与 Google Play：</strong>处理应用分发、购买、支付和退款。我们不会获得您的完整银行卡资料。参见 <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">Apple 隐私政策</a>及 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google 隐私政策</a>。</li>
-        <li><strong>友盟：</strong>仅在获得适用的隐私同意后，为发布版本提供使用与稳定性分析。参见 <a href="https://www.umeng.com/page/policy/" target="_blank" rel="noopener noreferrer">友盟隐私政策</a>。</li>
-        <li><strong>阿里云 OSS：</strong>在受控、私有的对象存储中保存您主动上传的曲谱源文件和较大的结构化曲谱内容。参见 <a href="https://www.alibabacloud.com/help/en/legal/latest/privacy-policy" target="_blank" rel="noopener noreferrer">Alibaba Cloud 隐私政策</a>。</li>
-        <li><strong>基础设施与专业顾问：</strong>在保密、访问控制和法律义务约束下，为托管、安全、审计、法律和客户支持提供服务。</li>
-      </ul>
-      <p>我们不出售个人信息，也不为跨情境行为广告或定向广告“共享”个人信息。当前版本不集成第三方广告服务。</p>
-
-      <h2>7. 数据保存</h2>
-      <ul>
-        <li>账号资料、同步练习记录和个人曲谱通常保存至您删除相关内容或账号最终注销。</li>
-        <li>曲谱导入的原始图片、PDF 和 MIDI 默认在任务结束后最多保存 7 天，用于结果确认、重试和故障恢复；之后进入删除流程。</li>
-        <li>结构化个人曲谱保留至您主动删除或账号最终注销。</li>
-        <li>注销申请有 30 天撤销期；撤销期内保留恢复账号所必需的信息。</li>
-        <li>支付、税务、会计、退款、争议和反欺诈记录按适用法定期限保存，并尽可能去标识化和最小化。</li>
-        <li>安全日志按排查和防滥用所需的有限期限保存。</li>
-        <li>从活动系统删除的信息可能暂时留存在隔离备份中，直至正常备份轮换完成；备份不用于日常业务处理。</li>
-      </ul>
-
-      <h2>8. 数据安全</h2>
-      <p>我们采用传输加密、访问控制、凭证哈希或加密、私有对象存储、短期签名地址、日志脱敏、最小权限和审计措施保护信息。任何系统都无法保证绝对安全；如发生依法需要通知的安全事件，我们会按照适用法律采取补救并通知相关人员或主管机关。</p>
-
-      <h2>9. 跨境处理</h2>
-      <p>您使用国际平台、云服务或在不同国家访问本应用时，信息可能在您所在国家以外处理。我们会根据适用法律采用合同、访问限制、安全评估或其他合法机制，并只传输提供服务所需的信息。</p>
-
-      <h2>10. 您的权利与选择</h2>
-      <p>根据您所在地法律，您可能有权：</p>
-      <ul>
-        <li>访问、复制、更正或补充个人信息；</li>
-        <li>删除个人信息或注销账号；</li>
-        <li>限制或反对特定处理；</li>
-        <li>撤回同意和管理设备权限；</li>
-        <li>在适用时获得可携带的数据副本；</li>
-        <li>了解信息接收方、拒绝完全自动化的重大决定，或向监管机构投诉；</li>
-        <li>不因行使适用隐私权而受到歧视性待遇。</li>
-      </ul>
-      <p>您可通过应用内功能或支持邮箱提交请求。我们通常会在适用法律要求的期限内回复；复杂请求可依法延期。为保护他人和账号，我们可能要求合理验证，并可能在法律允许时拒绝明显无根据、过度或侵害他人权利的请求。</p>
-
-      <h3>中国用户</h3>
-      <p>您可以请求查阅、复制、更正、补充、删除个人信息，撤回同意、注销账号，并要求解释个人信息处理规则。近亲属还可在法律规定的条件下行使相关权利。</p>
-
-      <h3>EEA 与英国用户</h3>
-      <p>在适用时，您可以访问、更正、删除、限制处理、反对基于合法利益的处理、获取数据可携副本、撤回同意，并向所在地数据保护机构投诉。有关欧盟权利的法律基线，请参见 <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/" target="_blank" rel="noopener noreferrer">GDPR 官方文本</a>。</p>
-
-      <h3>California 用户</h3>
-      <p>在适用时，您可以请求知情、访问、更正、删除以及获得可携带副本，并享有不因行使权利而被歧视的权利。我们不出售个人信息，也不为跨情境行为广告共享个人信息，因此目前无需提供“拒绝出售或共享”入口。更多说明见 <a href="https://oag.ca.gov/privacy/ccpa" target="_blank" rel="noopener noreferrer">California Attorney General 的 CCPA 页面</a>。</p>
-
-      <h2>11. 账号注销与本地数据</h2>
-      <p>在本应用账号设置中发起注销后，账号立即无法登录并进入 30 天撤销期。到期后，我们删除或匿名化账号数据，保留依法必要的最小交易和审计事实。注销不会自动删除保存在设备上的练习历史；本应用会清除待同步队列，避免旧记录上传至后来创建的账号。</p>
-      <p>若已卸载应用，可按照<a href="/piano-sight-reading/legal/account-deletion/" data-preserve-language>账号注销说明</a>通过支持邮箱提出申请。</p>
-
-      <h2>12. 未成年人</h2>
-      <p>本应用不是专门面向儿童的服务。低于所在地可以独立同意个人信息处理年龄的用户，应由监护人同意并监督使用。若监护人认为未成年人未经适当同意向我们提供了信息，请联系我们；核验后我们会依法删除或采取其他措施。</p>
-
-      <h2>13. 政策更新</h2>
-      <p>我们可能因法律、服务或处理活动变化更新本政策，并在页面显示更新日期。对您的权利或信息使用有重大影响的变更，我们会通过应用内提示、网站或其他合理方式通知；依法需要重新同意的，会在处理前征得同意。</p>
-
-      <h2>14. 语言与联系</h2>
-      <p>本政策提供中文和英文版本。若内容不一致，以英文版本为准，但适用法律另有强制规定的除外。</p>
-      <p>Lumen Labs Studio（中国）<br>邮箱：<a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a><br>网站：<a href="https://www.lumentrain.com/">https://www.lumentrain.com/</a></p>
-
-      <nav class="document-nav" aria-label="钢琴视奏其他法律文件">
-        <p class="document-nav__title">钢琴视奏法律文件</p>
-        <div class="document-nav__links">
-          <a href="/piano-sight-reading/legal/terms/" data-preserve-language>用户协议</a>
-          <a href="/piano-sight-reading/legal/membership/" data-preserve-language>会员服务协议</a>
-          <a href="/piano-sight-reading/legal/account-deletion/" data-preserve-language>账号注销说明</a>
-        </div>
-      </nav>
-    </article>
-
-    <article class="legal-document" data-lang-content="en">
-      <p class="document-kicker">Piano Sight Reading · Legal</p>
-      <h1>Privacy Policy</h1>
-      <div class="document-meta">
-        <p><strong>Effective:</strong> September 17, 2026</p>
-        <p><strong>Last updated:</strong> September 17, 2026</p>
-        <p><strong>Controller:</strong> Lumen Labs Studio, China</p>
-      </div>
-
-      <p>Lumen Labs Studio (“Lumen Labs,” “we,” “us,” or “our”) respects your privacy. This Policy applies to the Piano Sight Reading App, related website, and support services. It explains what we collect, why we process it, who receives it, how long it is kept, and how you can exercise your rights.</p>
-      <p>If you do not agree, do not submit personal data and stop using features that require it. Some on-device practice features that do not require an account may remain available.</p>
-
-      <h2>1. Who we are and how to contact us</h2>
-      <p>Lumen Labs Studio is the personal-information processor or data controller for processing whose purposes and means we determine.</p>
-      <p>Send privacy questions, rights requests, or complaints to <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>. To protect accounts, we may reasonably verify your relationship to the account or requested data. We will never ask for your password or complete payment-card details.</p>
-
-      <h2>2. Data we process</h2>
-      <table class="data-table">
-        <thead><tr><th>Category</th><th>Examples</th><th>Main purposes</th></tr></thead>
-        <tbody>
-          <tr><td>Account and identity</td><td>User ID, email, display name, avatar, sign-in method, masked identifiers, and the hash of a guest recovery credential</td><td>Create and secure accounts, authenticate, recognize you across devices, and verify support requests</td></tr>
-          <tr><td>Practice and preferences</td><td>Exercise type, duration, progress, accuracy, error locations, unlocks, streaks, and App settings</td><td>Show history and progress, synchronize records, and provide practice features</td></tr>
-          <tr><td>Scores and User Content</td><td>Selected images, PDFs, MIDI, filenames, score titles, composer details, recognition output, and corrections</td><td>Import, recognize, edit, store, and make scores available across devices</td></tr>
-          <tr><td>Device and diagnostics</td><td>Operating system, App version, general device and network attributes, language, time zone, crash and performance logs, and request trace IDs</td><td>Compatibility, security, abuse prevention, troubleshooting, and service improvement</td></tr>
-          <tr><td>Purchases and membership</td><td>Product, order number, store transaction identifier, amount, currency, status, and membership dates</td><td>Verify purchases, provide benefits, restore purchases, process refunds, and resolve disputes</td></tr>
-          <tr><td>Feedback and support</td><td>Feedback text, optional contact details, diagnostics you provide, and correspondence</td><td>Respond, solve problems, and improve the service</td></tr>
-          <tr><td>Usage analytics</td><td>Feature visits, screens and events, session overview, and coarse device and network attributes</td><td>Measure use and quality after obtaining any consent required by law</td></tr>
-        </tbody>
-      </table>
-
-      <h2>3. Device permissions and on-device processing</h2>
-      <ul>
-        <li><strong>Microphone:</strong> used for real-time pitch detection on your device. We do not upload or store raw microphone recordings.</li>
-        <li><strong>Camera, photos, or files:</strong> used only when you select an image, PDF, or MIDI file for score import. We do not browse unselected content.</li>
-        <li><strong>Bluetooth and MIDI:</strong> used to find and connect compatible keyboards. Android 11 and earlier may categorize Bluetooth discovery as a location permission; we do not use it to track location.</li>
-        <li><strong>Notifications:</strong> used, with permission, for local practice reminders. You may disable them in system settings.</li>
-      </ul>
-
-      <h2>4. Sources</h2>
-      <p>We receive information directly from you, automatically through your use, from your device, and from third parties you choose, such as Google, the Apple App Store, or Google Play. We do not buy personal data from data brokers.</p>
-
-      <h2>5. Purposes and legal bases</h2>
-      <p>Depending on applicable law, we rely on one or more of these bases:</p>
-      <ul>
-        <li><strong>Contract:</strong> to create accounts and provide practice, synchronization, score import, purchase, and membership services.</li>
-        <li><strong>Consent:</strong> for non-essential analytics, device permissions, or processing for which law requires separate consent. Withdrawal does not affect earlier lawful processing.</li>
-        <li><strong>Legitimate interests:</strong> to secure the service, prevent fraud, troubleshoot, improve performance, and protect users, after balancing your interests and rights.</li>
-        <li><strong>Legal obligations:</strong> including tax, accounting, consumer protection, payment disputes, and lawful government requests.</li>
-        <li><strong>Vital or public interests:</strong> only when permitted and genuinely necessary.</li>
-      </ul>
-      <p>We do not use your private scores or microphone content to train public generative-AI models.</p>
-
-      <h2>6. Sign-in, stores, and service providers</h2>
-      <ul>
-        <li><strong>Google Sign-In:</strong> if selected, we receive an identity token and the email, name, and avatar Google makes available. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s Privacy Policy</a>.</li>
-        <li><strong>Apple App Store and Google Play:</strong> distribute the App and process purchases, payments, and refunds. We do not receive full card information. See <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">Apple’s Privacy Policy</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s Privacy Policy</a>.</li>
-        <li><strong>Umeng:</strong> provides release-build usage and stability analytics only after the privacy consent required for initialization. See <a href="https://www.umeng.com/page/policy/" target="_blank" rel="noopener noreferrer">Umeng’s Privacy Policy</a>.</li>
-        <li><strong>Alibaba Cloud OSS:</strong> stores selected score source files and larger structured score content in controlled private object storage. See <a href="https://www.alibabacloud.com/help/en/legal/latest/privacy-policy" target="_blank" rel="noopener noreferrer">Alibaba Cloud’s Privacy Policy</a>.</li>
-        <li><strong>Infrastructure and professional advisers:</strong> provide hosting, security, audit, legal, and support services subject to confidentiality, access controls, and legal duties.</li>
-      </ul>
-      <p>We do not sell personal information or share it for cross-context behavioral or targeted advertising. The current App does not integrate third-party advertising.</p>
-
-      <h2>7. Retention</h2>
-      <ul>
-        <li>Account details, synchronized practice records, and personal scores are generally kept until you delete the relevant content or complete account deletion.</li>
-        <li>Original images, PDFs, and MIDI used for import are normally retained for no more than seven days after the task ends for confirmation, retry, and recovery, then enter deletion.</li>
-        <li>Structured personal scores remain until you delete them or account deletion is finalized.</li>
-        <li>Deletion requests have a 30-day revocation period during which data necessary to restore the account is retained.</li>
-        <li>Minimum payment, tax, accounting, refund, dispute, and anti-fraud records are kept for applicable legal periods and minimized or de-identified where possible.</li>
-        <li>Security logs are retained for a limited troubleshooting and abuse-prevention period.</li>
-        <li>Deleted information may temporarily remain in isolated backups until normal rotation completes; backups are not used for routine processing.</li>
-      </ul>
-
-      <h2>8. Security</h2>
-      <p>We use transport encryption, access controls, credential hashing or encryption, private object storage, short-lived signed URLs, log redaction, least privilege, and auditing. No system is absolutely secure. If a security incident requires notice, we will mitigate it and notify affected people or authorities as required by law.</p>
-
-      <h2>9. International processing</h2>
-      <p>When you use international platforms, cloud services, or access the App from another country, data may be processed outside your country. We use contracts, access restrictions, security assessments, or another lawful mechanism where required and transfer only what is needed.</p>
-
-      <h2>10. Your rights and choices</h2>
-      <p>Depending on where you live, you may have rights to:</p>
-      <ul>
-        <li>access, copy, correct, or complete personal data;</li>
-        <li>delete data or your account;</li>
-        <li>restrict or object to certain processing;</li>
-        <li>withdraw consent and manage device permissions;</li>
-        <li>receive a portable copy where applicable;</li>
-        <li>learn about recipients, seek review of solely automated significant decisions, or complain to a regulator; and</li>
-        <li>receive non-discriminatory treatment for exercising applicable rights.</li>
-      </ul>
-      <p>Use in-App controls or email us. We generally respond within the period required by applicable law and may lawfully extend complex requests. We may reasonably verify identity and may reject requests that are manifestly unfounded, excessive, or harmful to another person’s rights where law permits.</p>
-
-      <h3>China</h3>
-      <p>You may request access, copies, correction, completion, deletion, withdrawal of consent, account cancellation, and an explanation of processing rules. Close relatives may exercise relevant rights where the law provides.</p>
-
-      <h3>EEA and United Kingdom</h3>
-      <p>Where applicable, you may access, correct, erase, restrict, object to legitimate-interest processing, obtain portability, withdraw consent, and complain to your local data-protection authority. See the <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/" target="_blank" rel="noopener noreferrer">official GDPR text</a> for the EU legal baseline.</p>
-
-      <h3>California</h3>
-      <p>Where applicable, you may request to know, access, correct, delete, or obtain a portable copy and may not be discriminated against for exercising rights. Because we do not sell personal information or share it for cross-context behavioral advertising, we do not currently provide a “Do Not Sell or Share” mechanism. See the <a href="https://oag.ca.gov/privacy/ccpa" target="_blank" rel="noopener noreferrer">California Attorney General’s CCPA page</a> for more information.</p>
-
-      <h2>11. Account deletion and local data</h2>
-      <p>A deletion request made in account settings makes the account unavailable immediately and starts a 30-day revocation period. At expiry, we delete or anonymize account data while retaining minimum lawful transaction and audit facts. Account deletion does not automatically erase practice history on the device. The App clears its pending sync queue to prevent older records from being uploaded to a later account.</p>
-      <p>If the App is no longer installed, follow the <a href="/piano-sight-reading/legal/account-deletion/" data-preserve-language>Account Deletion Guide</a> to request deletion by email.</p>
-
-      <h2>12. Minors</h2>
-      <p>The App is not directed specifically to children. A user below the age for independent consent in their jurisdiction must have guardian consent and supervision. A guardian who believes a minor submitted data without appropriate consent may contact us; after verification, we will delete it or take other steps required by law.</p>
-
-      <h2>13. Changes</h2>
-      <p>We may update this Policy for legal, service, or processing changes and will show the revision date. We will provide reasonable notice of changes that materially affect your rights or use of data and obtain renewed consent before processing where required.</p>
-
-      <h2>14. Language and contact</h2>
-      <p>This Policy is available in Chinese and English. If the versions conflict, the English version controls, except where mandatory applicable law requires otherwise.</p>
-      <p>Lumen Labs Studio, China<br>Email: <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a><br>Website: <a href="https://www.lumentrain.com/">https://www.lumentrain.com/</a></p>
-
-      <nav class="document-nav" aria-label="Other Piano Sight Reading legal documents">
-        <p class="document-nav__title">Piano Sight Reading legal</p>
-        <div class="document-nav__links">
-          <a href="/piano-sight-reading/legal/terms/" data-preserve-language>Terms of Use</a>
-          <a href="/piano-sight-reading/legal/membership/" data-preserve-language>Membership Agreement</a>
-          <a href="/piano-sight-reading/legal/account-deletion/" data-preserve-language>Account Deletion Guide</a>
-        </div>
-      </nav>
-    </article>
-  </main>
-
-  <footer class="legal-footer">
-    <div class="legal-footer__inner">
-      <div class="legal-footer__brand">Lumen Labs</div>
-      <section aria-labelledby="footer-app-title">
-        <p class="legal-footer__app-title" id="footer-app-title"><span data-lang-content="zh">钢琴视奏</span><span data-lang-content="en">Piano Sight Reading</span></p>
-        <nav class="legal-footer__links" aria-label="Piano Sight Reading legal links">
-          <a href="/piano-sight-reading/legal/terms/" data-preserve-language><span data-lang-content="zh">用户协议</span><span data-lang-content="en">Terms</span></a>
-          <a href="/piano-sight-reading/legal/privacy/" data-preserve-language><span data-lang-content="zh">隐私政策</span><span data-lang-content="en">Privacy</span></a>
-          <a href="/piano-sight-reading/legal/membership/" data-preserve-language><span data-lang-content="zh">会员协议</span><span data-lang-content="en">Membership</span></a>
-          <a href="/piano-sight-reading/legal/account-deletion/" data-preserve-language><span data-lang-content="zh">账号注销</span><span data-lang-content="en">Account deletion</span></a>
-        </nav>
-      </section>
-      <div class="legal-footer__support"><span data-lang-content="zh">联系支持：</span><span data-lang-content="en">Support: </span><a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a></div>
-    </div>
-  </footer>
-  <script src="/piano-sight-reading/legal/assets/legal.js" defer></script>
-</body>
+        render(root.dataset.language === "zh" ? "zh" : "en");
+      })();
+    </script>
+  </body>
 </html>
