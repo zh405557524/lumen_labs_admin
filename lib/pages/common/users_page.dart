@@ -416,7 +416,12 @@ class _UsersPageState extends State<UsersPage>
                     if (_isSolfeggio && osType != null)
                       InputChip(
                         label: Text('系统：${osTypeLabel(osType)}'),
-                        onDeleted: () => setState(() => osType = null),
+                        onDeleted: loading
+                            ? null
+                            : () {
+                                setState(() => osType = null);
+                                _loadUsers(targetPage: 1);
+                              },
                       ),
                     TextButton(
                       onPressed: () => setState(() {
