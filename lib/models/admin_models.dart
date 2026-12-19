@@ -35,6 +35,16 @@ enum AdminSection {
 
   /// 小鹿写歌：参数设置（等待时间、并发、帮写次数、保留天数、预警）。
   melodeerSettings,
+
+  /// 小鹿写歌：情景写歌配置（场景、题、卡片）。
+  melodeerScenarios,
+
+  /// 小鹿写歌：MV 配置（开关、参数、画面风格、提示词）。
+  melodeerMvSettings,
+
+  /// 小鹿写歌：MV 任务（列表、详情、试看、判某段不通过）。
+  melodeerMvs,
+
   /// 钢琴视奏导入任务监控（AD-01），只读。
   solfeggioImportTasks,
 

@@ -111,6 +111,10 @@ class _MelodeerOptionsPageState extends State<MelodeerOptionsPage> {
   final inspirationControllers = {
     for (final language in _languages) language: TextEditingController(),
   };
+  final batchSizeController = TextEditingController();
+
+  /// 已载入的创作选项里的灵感字数上限；没配是 500。
+  int ideaMaxChars = 500;
 
   @override
   void initState() {
@@ -123,6 +127,7 @@ class _MelodeerOptionsPageState extends State<MelodeerOptionsPage> {
     for (final controller in inspirationControllers.values) {
       controller.dispose();
     }
+    batchSizeController.dispose();
     super.dispose();
   }
 
@@ -160,6 +165,8 @@ class _MelodeerOptionsPageState extends State<MelodeerOptionsPage> {
     for (final key in limits.keys) {
       limits[key] = limitJson[key] == null ? '' : '${limitJson[key]}';
     }
+    final idea = limitJson['ideaMaxChars'];
+    ideaMaxChars = idea is num && idea > 0 ? idea.toInt() : 500;
     vocals
       ..clear()
       ..addAll([
@@ -207,6 +214,8 @@ class _MelodeerOptionsPageState extends State<MelodeerOptionsPage> {
   }
 
   void _fillInspirations(Map<String, dynamic> root) {
+    final batchSize = root['batchSize'];
+    batchSizeController.text = batchSize is num ? '${batchSize.toInt()}' : '4';
     for (final language in _languages) {
       inspirationControllers[language]!.text = asList(
         root[language],
@@ -345,7 +354,13 @@ class _MelodeerOptionsPageState extends State<MelodeerOptionsPage> {
   }
 
   Future<void> _saveInspirations() async {
-    final value = {
+    final batchSize = int.tryParse(batchSizeController.text.trim());
+    if (batchSize == null || batchSize < 1 || batchSize > 10) {
+      _toast('每批显示几条要填 1～10 的整数');
+      return;
+    }
+    final value = <String, dynamic>{
+      'batchSize': batchSize,
       for (final language in _languages)
         language: inspirationControllers[language]!.text
             .split('\n')
@@ -784,15 +799,26 @@ class _MelodeerOptionsPageState extends State<MelodeerOptionsPage> {
 
   Widget _inspirationsCard() {
     return ShellCard(
-      title: '灵感示例（每行一条，App 按用户语言随机取一条）',
+      title: '灵感示例（每行一条，App 按用户语言每次显示一批）',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '最近保存：${formatMelodeerTime(inspirationsUpdatedAt)}。每种语言最多 200 条，每条不超过 500 个字。',
+            '最近保存：${formatMelodeerTime(inspirationsUpdatedAt)}。每种语言最多 200 条，每条不超过 $ideaMaxChars 个字（创作选项里的灵感字数上限）；空行不保存。',
             style: const TextStyle(
               color: mutedText,
               fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LabeledFilterTextField(
+              controller: batchSizeController,
+              label: '每批显示几条（1～10）',
+              helper: 'App 每次显示这么多条，换一批再取',
+              width: 240,
+              keyboardType: TextInputType.number,
             ),
           ),
           const SizedBox(height: 16),

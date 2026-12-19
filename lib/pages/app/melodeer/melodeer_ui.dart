@@ -26,6 +26,7 @@ const melodeerModeLabels = <String, String>{
   'simple': '一句话写歌',
   'custom': '自己写词',
   'cover': '改编',
+  'scenario': '情景写歌',
 };
 
 /// 失败分类中文名。
@@ -385,6 +386,59 @@ Future<bool> confirmMelodeerAction(
   );
   return confirmed == true;
 }
+
+/// MV 状态中文名（data-model 3.7“用户看到”）。
+const melodeerMvStatusLabels = <String, String>{
+  'STORYBOARDING': '分镜中',
+  'AWAITING_CONFIRM': '等你确认',
+  'GENERATING': '生成中',
+  'READY_TO_COMPOSE': '待合成',
+  'COMPLETED': '已完成',
+  'ABANDONED': '已放弃',
+  'FAILED': '失败（已退回）',
+  'TERMINATED': '已终止',
+};
+
+/// MV 分镜图状态中文名。
+const melodeerMvImageLabels = <String, String>{
+  'PENDING': '等出图',
+  'GENERATING': '出图中',
+  'READY': '已出图',
+  'FAILED': '出图失败',
+};
+
+/// MV 片段视频状态中文名。
+const melodeerMvVideoLabels = <String, String>{
+  'WAITING': '等生成',
+  'GENERATING': '生成中',
+  'READY': '已出视频',
+  'FAILED': '失败',
+  'REJECTED': '内容未通过审核',
+  'USE_IMAGE': '用分镜图顶上',
+};
+
+/// MV 结算状态中文名。
+const melodeerMvSettleLabels = <String, String>{
+  'NONE': '冻结中（没结算）',
+  'SETTLED': '已结算',
+  'REFUNDED': '全额退回',
+};
+
+/// MV 出图出视频的触发方式中文名。
+const melodeerMvTriggerLabels = <String, String>{
+  'INITIAL': '第一次',
+  'REDRAW': '免费换图',
+  'REPLACE_FAILED': '没出来的图重出',
+  'RETRY_FAILED': '失败片段免费重做',
+  'PAID_REDO': '付费重做',
+};
+
+/// MV 出图出视频记录状态中文名。
+const melodeerMvGenerationLabels = <String, String>{
+  'SUBMITTED': '进行中',
+  'SUCCEEDED': '成功',
+  'FAILED': '失败',
+};
 
 /// 本地日期输入框里的 `yyyy-MM-ddTHH:mm:ss`（本地时间）解析成 DateTime；空返回 null。
 DateTime? parseLocalFilterTime(String raw) {

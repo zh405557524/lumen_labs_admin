@@ -52,6 +52,7 @@ class _MelodeerSettingsPageState extends State<MelodeerSettingsPage> {
   bool loading = true;
   bool saving = false;
   bool loaded = false;
+  bool lyricTimelineEnabled = true;
 
   @override
   void initState() {
@@ -101,6 +102,7 @@ class _MelodeerSettingsPageState extends State<MelodeerSettingsPage> {
     };
     values.forEach((key, value) => controllers[key]!.text = '$value');
     receiversController.text = settings.alertReceivers.join('\n');
+    lyricTimelineEnabled = settings.lyricTimelineEnabled;
   }
 
   /// 前端基本校验，返回错误文案；通过返回 null。
@@ -149,10 +151,11 @@ class _MelodeerSettingsPageState extends State<MelodeerSettingsPage> {
           stuckGraceMinutes: values['stuckGraceMinutes']!,
           failureRatePercent: values['failureRatePercent']!,
           failureMinCount: values['failureMinCount']!,
+          lyricTimelineEnabled: lyricTimelineEnabled,
         ),
       );
       if (!mounted) return;
-      _fill(saved);
+      setState(() => _fill(saved));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('已保存，立即生效（等待时间、保留期对之后的新任务生效）')),
       );
@@ -203,10 +206,33 @@ class _MelodeerSettingsPageState extends State<MelodeerSettingsPage> {
             icon: Icons.refresh,
             onPressed: loading || saving ? null : _load,
           ),
-          child: Wrap(
-            spacing: 18,
-            runSpacing: 18,
-            children: [for (final field in _generationFields) _field(field)],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 18,
+                runSpacing: 18,
+                children: [
+                  for (final field in _generationFields) _field(field),
+                ],
+              ),
+              const SizedBox(height: 18),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: lyricTimelineEnabled,
+                onChanged: saving
+                    ? null
+                    : (value) => setState(() => lyricTimelineEnabled = value),
+                title: const Text(
+                  '生成后取逐句歌词时间轴',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+                subtitle: const Text(
+                  '关掉后新作品不再取，已有的照常显示',
+                  style: TextStyle(color: mutedText),
+                ),
+              ),
+            ],
           ),
         ),
         ShellCard(

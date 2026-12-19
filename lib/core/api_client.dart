@@ -1455,9 +1455,10 @@ class ApiClient {
     return MelodeerConfigValue.fromJson(asMap(data));
   }
 
-  /// 保存灵感示例：`POST /api/admin/song/inspirations`，按语言分的对象。
+  /// 保存灵感示例：`POST /api/admin/song/inspirations`，按语言分的对象，可带 `batchSize`（每批几条，1～10）。
+  /// 后端丢掉空白条目；某条超过灵感字数上限时报错并写明哪种语言第几条。
   Future<MelodeerConfigValue> saveMelodeerInspirations(
-    Map<String, List<String>> value,
+    Map<String, dynamic> value,
   ) async {
     final data = await _request(
       'POST',
@@ -1465,6 +1466,113 @@ class ApiClient {
       data: value,
     );
     return MelodeerConfigValue.fromJson(asMap(data));
+  }
+
+  /// 读情景写歌配置：`GET /api/admin/song/scenarios`（整份，没配时 value 为空）。
+  Future<MelodeerConfigValue> melodeerScenarios() async {
+    final data = await _request('GET', '/api/admin/song/scenarios');
+    return MelodeerConfigValue.fromJson(asMap(data));
+  }
+
+  /// 整份保存情景写歌配置：`PUT /api/admin/song/scenarios`；不过时后端文案写明哪个场景、题、卡片、语言。
+  Future<MelodeerConfigValue> saveMelodeerScenarios(
+    Map<String, dynamic> value,
+  ) async {
+    final data = await _request(
+      'PUT',
+      '/api/admin/song/scenarios',
+      data: value,
+    );
+    return MelodeerConfigValue.fromJson(asMap(data));
+  }
+
+  /// 读 MV 配置、提示词和当前 MV 价格（只读）：`GET /api/admin/song/mv-settings`。
+  Future<MelodeerMvSettingsValue> melodeerMvSettings() async {
+    final data = await _request('GET', '/api/admin/song/mv-settings');
+    return MelodeerMvSettingsValue.fromJson(asMap(data));
+  }
+
+  /// 保存 MV 配置和提示词：`PUT /api/admin/song/mv-settings`（价格不在这里改），只影响之后新建的 MV。
+  Future<MelodeerMvSettingsValue> saveMelodeerMvSettings({
+    required Map<String, dynamic> settings,
+    required Map<String, String> prompts,
+  }) async {
+    final data = await _request(
+      'PUT',
+      '/api/admin/song/mv-settings',
+      data: {'settings': settings, 'prompts': prompts},
+    );
+    return MelodeerMvSettingsValue.fromJson(asMap(data));
+  }
+
+  /// MV 列表：`GET /api/admin/song/mvs`（含用户删了的，按创建时间倒序）。
+  Future<PageResult<MelodeerMvItem>> melodeerMvs({
+    required int page,
+    required int pageSize,
+    String? mvId,
+    String? userId,
+    String? workId,
+    String? status,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/song/mvs',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        if (mvId != null && mvId.isNotEmpty) 'mvId': mvId,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        if (workId != null && workId.isNotEmpty) 'workId': workId,
+        if (status != null && status.isNotEmpty) 'status': status,
+      },
+    );
+    return PageResult.fromJson(asMap(data), MelodeerMvItem.fromJson);
+  }
+
+  /// MV 详情：`GET /api/admin/song/mvs/{id}`。
+  Future<MelodeerMvDetail> melodeerMvDetail(String id) async {
+    final data = await _request('GET', '/api/admin/song/mvs/$id');
+    return MelodeerMvDetail.fromJson(asMap(data));
+  }
+
+  /// 试看某次出的图或视频（10 分钟有效）：`POST /api/admin/song/mvs/{id}/media-url`。
+  Future<String> melodeerMvMediaUrl({
+    required String id,
+    required String generationId,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/mvs/$id/media-url',
+      data: {'generationId': generationId},
+    );
+    return '${asMap(data)['url'] ?? ''}';
+  }
+
+  /// 判某段不通过：`POST /api/admin/song/mvs/{id}/segments/{segmentNo}/reject`，返回判完后的详情。
+  Future<MelodeerMvDetail> rejectMelodeerMvSegment({
+    required String id,
+    required int segmentNo,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/mvs/$id/segments/$segmentNo/reject',
+      data: {'reason': reason},
+    );
+    return MelodeerMvDetail.fromJson(asMap(data));
+  }
+
+  /// 人工终止 MV（按时长结算或退回一次，后端算钱）：`POST /api/admin/song/mvs/{id}/terminate`。
+  Future<MelodeerMvDetail> terminateMelodeerMv({
+    required String id,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/mvs/$id/terminate',
+      data: {'reason': reason},
+    );
+    return MelodeerMvDetail.fromJson(asMap(data));
   }
 
   /// 读参数设置：`GET /api/admin/song/settings`。
