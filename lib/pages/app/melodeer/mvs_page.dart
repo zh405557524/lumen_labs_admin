@@ -313,7 +313,8 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
     final confirmed = await confirmMelodeerAction(
       context,
       title: '确认判不通过',
-      message: '没结算：这段标为内容未通过审核，用户可重做或用分镜图顶上；已结算：这段改为分镜图顶上，不退积分。\n原因：$reason',
+      message:
+          '没结算：这段标为内容未通过审核，用户可重做或用分镜图顶上；已结算：这段改为分镜图顶上，不退 MV 的积分。正在付费重做的段会退回这次重做。\n原因：$reason',
       confirmLabel: '确认不通过',
       danger: true,
     );
@@ -327,11 +328,7 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
       );
       if (!mounted) return;
       setState(() => detail = updated);
-      final after = updated.segments
-          .where((item) => item.segmentNo == segment.segmentNo)
-          .map((item) => melodeerLabel(melodeerMvVideoLabels, item.videoStatus))
-          .firstOrNull;
-      _toast('已判第 ${segment.segmentNo} 段不通过：现在是“${after ?? '-'}”，积分没变');
+      _toast('第 ${segment.segmentNo} 段${melodeerMvRejectMessage(updated)}');
     } catch (value) {
       _toast('判不通过失败：${readableError(value)}');
     } finally {
@@ -352,7 +349,7 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
       context,
       title: '确认终止',
       message:
-          '确认终止 MV ${widget.mvId}？终止后不能恢复。\n没有视频的片段按时长退回一次；分镜阶段和“等你确认”时终止全额退回；已结算过的不再动积分。\n原因：$reason',
+          '确认终止 MV ${widget.mvId}？终止后不能恢复。\n没有视频的片段按时长退回一次；分镜阶段和“等你确认”时终止全额退回；已结算过又在重做的只取消正在进行的重做、退回这次，MV 仍是已完成。\n原因：$reason',
       confirmLabel: '确认终止',
       danger: true,
     );
@@ -365,9 +362,7 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
       );
       if (!mounted) return;
       setState(() => detail = updated);
-      _toast(
-        '已终止：结算 ${updated.mv.settledPoints}、退回 ${updated.mv.refundedPoints}',
-      );
+      _toast(melodeerMvTerminateMessage(updated));
     } catch (value) {
       _toast('终止失败：${readableError(value)}');
     } finally {

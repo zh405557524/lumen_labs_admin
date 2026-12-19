@@ -261,7 +261,7 @@ void main() {
     }
   });
 
-  test('判某段不通过：MV 在生成中 / 待合成 / 已完成；没结算时生成中、失败、已出视频的段能判，已结算只有已出视频的段', () {
+  test('判某段不通过：MV 在生成中 / 待合成 / 已完成；没结算时排队、生成中、失败、已出视频的段能判，已结算只有已出视频的段', () {
     const videoStatuses = [
       'WAITING',
       'GENERATING',
@@ -279,7 +279,7 @@ void main() {
             'COMPLETED',
           }.contains(mv);
           final videoOk = settle == 'NONE'
-              ? {'GENERATING', 'FAILED', 'READY'}.contains(video)
+              ? {'WAITING', 'GENERATING', 'FAILED', 'READY'}.contains(video)
               : video == 'READY';
           expect(
             canRejectMelodeerMvSegment(mv, video, settle),
@@ -289,6 +289,47 @@ void main() {
         }
       }
     }
+  });
+
+  test('终止、判不通过的提示按后端返回的实际结果写', () {
+    MelodeerMvDetail detail(String status, Object? outcome) =>
+        MelodeerMvDetail.fromJson({
+          'mv': {
+            'id': '1',
+            'status': status,
+            'settleStatus': 'SETTLED',
+            'settledPoints': 27,
+            'refundedPoints': 53,
+          },
+          'segments': const [],
+          'generations': const [],
+          'outcome': outcome,
+        });
+    expect(detail('COMPLETED', null).outcome, isNull);
+    expect(
+      melodeerMvTerminateMessage(
+        detail('TERMINATED', {'action': 'TERMINATED', 'refundedPoints': 53}),
+      ),
+      '已终止：结算 27、退回 53',
+    );
+    expect(
+      melodeerMvTerminateMessage(
+        detail('COMPLETED', {'action': 'REDO_CANCELLED', 'refundedPoints': 14}),
+      ),
+      '已取消正在进行的重做，退回 14 积分；MV 仍是已完成',
+    );
+    expect(
+      melodeerMvRejectMessage(
+        detail('GENERATING', {'action': 'REJECTED', 'refundedPoints': 14}),
+      ),
+      '已判不通过，退回 14 积分',
+    );
+    expect(
+      melodeerMvRejectMessage(
+        detail('GENERATING', {'action': 'REJECTED', 'refundedPoints': 0}),
+      ),
+      '已判不通过，积分没变',
+    );
   });
 
   test('参数设置的时间轴开关：没有时为开，输出带上', () {

@@ -1323,6 +1323,7 @@ class MelodeerMvDetail {
     required this.mv,
     required this.segments,
     required this.generations,
+    this.outcome,
   });
 
   /// 后端返回的 MV 全部字段（渠道、模型、结算原因等直接显示）。
@@ -1330,6 +1331,9 @@ class MelodeerMvDetail {
   final MelodeerMvItem mv;
   final List<MelodeerMvSegment> segments;
   final List<MelodeerMvGeneration> generations;
+
+  /// 刚做完的终止、判不通过的实际结果；查详情时为空。
+  final MelodeerMvOutcome? outcome;
 
   String? field(String key) => _text(raw[key]);
 
@@ -1346,8 +1350,44 @@ class MelodeerMvDetail {
         for (final item in asList(json['generations']).whereType<Map>())
           MelodeerMvGeneration.fromJson(asMap(item)),
       ],
+      outcome: json['outcome'] is Map
+          ? MelodeerMvOutcome.fromJson(asMap(json['outcome']))
+          : null,
     );
   }
+}
+
+/// 终止、判不通过的实际结果（后端按调用前后的积分快照算）。
+class MelodeerMvOutcome {
+  const MelodeerMvOutcome({required this.action, required this.refundedPoints});
+
+  /// `TERMINATED` 真正终止；`REDO_CANCELLED` 已结算又在重做的只取消了重做；`REJECTED` 判了某段不通过。
+  final String action;
+
+  /// 这次实际退回的积分。
+  final int refundedPoints;
+
+  factory MelodeerMvOutcome.fromJson(Map<String, dynamic> json) =>
+      MelodeerMvOutcome(
+        action: _text(json['action']) ?? '',
+        refundedPoints: (json['refundedPoints'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// 人工终止成功后的提示：真正终止写“已终止：结算 X、退回 Y”（MV 的结算数）；
+/// 已结算又在重做的写“已取消正在进行的重做，退回 N 积分；MV 仍是已完成”。
+String melodeerMvTerminateMessage(MelodeerMvDetail detail) {
+  final outcome = detail.outcome;
+  if (outcome?.action == 'REDO_CANCELLED') {
+    return '已取消正在进行的重做，退回 ${outcome!.refundedPoints} 积分；MV 仍是已完成';
+  }
+  return '已终止：结算 ${detail.mv.settledPoints}、退回 ${detail.mv.refundedPoints}';
+}
+
+/// 判不通过成功后的提示：退了积分写“已判不通过，退回 N 积分”，没退写“已判不通过，积分没变”。
+String melodeerMvRejectMessage(MelodeerMvDetail detail) {
+  final refunded = detail.outcome?.refundedPoints ?? 0;
+  return refunded > 0 ? '已判不通过，退回 $refunded 积分' : '已判不通过，积分没变';
 }
 
 /// MV 能不能人工终止：分镜中、等你确认、生成中、待合成（已完成和已结束的不能）。
@@ -1359,7 +1399,7 @@ bool canTerminateMelodeerMv(String status) => const {
 }.contains(status);
 
 /// 这一段能不能判不通过（和后端 M05 一致）：MV 在生成中 / 待合成 / 已完成；
-/// 没结算（`settleStatus` 是 NONE）时段是生成中、失败、已出视频都能判，已结算时只有已出视频（READY）的段能判。
+/// 没结算（`settleStatus` 是 NONE）时段是排队、生成中、失败、已出视频都能判，已结算时只有已出视频（READY）的段能判。
 bool canRejectMelodeerMvSegment(
   String mvStatus,
   String videoStatus,
@@ -1373,7 +1413,12 @@ bool canRejectMelodeerMvSegment(
     return false;
   }
   if (settleStatus == 'NONE') {
-    return const {'GENERATING', 'FAILED', 'READY'}.contains(videoStatus);
+    return const {
+      'WAITING',
+      'GENERATING',
+      'FAILED',
+      'READY',
+    }.contains(videoStatus);
   }
   return videoStatus == 'READY';
 }
