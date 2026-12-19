@@ -6,7 +6,10 @@ import '../core/formatters.dart';
 import '../data/admin_repository.dart';
 import '../models/admin_models.dart';
 import 'app/melodeer/moderation_page.dart';
+import 'app/melodeer/mv_settings_page.dart';
+import 'app/melodeer/mvs_page.dart';
 import 'app/melodeer/options_page.dart';
+import 'app/melodeer/scenarios_page.dart';
 import 'app/melodeer/settings_page.dart';
 import 'app/melodeer/tasks_page.dart';
 import 'app/melodeer/works_page.dart';
@@ -197,6 +200,13 @@ class _ShellPageState extends State<ShellPage> {
       AdminSection.melodeerSettings => MelodeerSettingsPage(
         repository: repository,
       ),
+      AdminSection.melodeerScenarios => MelodeerScenariosPage(
+        repository: repository,
+      ),
+      AdminSection.melodeerMvSettings => MelodeerMvSettingsPage(
+        repository: repository,
+      ),
+      AdminSection.melodeerMvs => MelodeerMvsPage(repository: repository),
       AdminSection.feedback => FeedbackPage(repository: repository),
       AdminSection.smsDebug => SmsDebugPage(
         repository: repository,
@@ -773,12 +783,23 @@ const adminNavigationGroups = <AdminNavGroup>[
       '作品与审核',
       Icons.library_music_outlined,
     ),
+    AdminNavItem(AdminSection.melodeerMvs, 'MV 任务', Icons.movie_outlined),
     AdminNavItem(
       AdminSection.melodeerModeration,
       '审核开关',
       Icons.verified_user_outlined,
     ),
     AdminNavItem(AdminSection.melodeerOptions, '创作选项', Icons.tune),
+    AdminNavItem(
+      AdminSection.melodeerScenarios,
+      '情景写歌',
+      Icons.auto_awesome_outlined,
+    ),
+    AdminNavItem(
+      AdminSection.melodeerMvSettings,
+      'MV 配置',
+      Icons.video_settings_outlined,
+    ),
     AdminNavItem(
       AdminSection.melodeerSettings,
       '参数设置',
@@ -815,6 +836,9 @@ const melodeerSections = <AdminSection>{
   AdminSection.melodeerModeration,
   AdminSection.melodeerOptions,
   AdminSection.melodeerSettings,
+  AdminSection.melodeerScenarios,
+  AdminSection.melodeerMvSettings,
+  AdminSection.melodeerMvs,
 };
 
 List<AdminSection> visibleAdminSectionsForAppCode(String appCode) => [
@@ -844,6 +868,9 @@ String adminSectionTitle(AdminSection section) => switch (section) {
   AdminSection.melodeerModeration => '小鹿写歌 · 审核开关',
   AdminSection.melodeerOptions => '小鹿写歌 · 创作选项',
   AdminSection.melodeerSettings => '小鹿写歌 · 参数设置',
+  AdminSection.melodeerScenarios => '小鹿写歌 · 情景写歌',
+  AdminSection.melodeerMvSettings => '小鹿写歌 · MV 配置',
+  AdminSection.melodeerMvs => '小鹿写歌 · MV 任务',
   AdminSection.feedback => '用户反馈',
   AdminSection.smsDebug => '验证码调试',
   AdminSection.versionUpdate => '版本策略',

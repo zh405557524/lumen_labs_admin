@@ -484,7 +484,27 @@ class _TaskDetailDrawerState extends State<_TaskDetailDrawer> {
   }
 
   List<Widget> _input(MelodeerTaskDetail detail) {
+    final scenario = detail.scenario;
     return [
+      if (scenario != null)
+        DetailSection(
+          title: '情景写歌',
+          children: [
+            DetailRow(
+              '场景:',
+              '${scenario.scenarioName ?? '-'}（${scenario.scenarioCode ?? '-'}）',
+            ),
+            for (final answer in scenario.answers)
+              DetailRow(
+                '${answer.questionTitle ?? answer.questionCode ?? '-'}:',
+                answer.optionLabels.isEmpty
+                    ? '-'
+                    : answer.optionLabels.join('、'),
+              ),
+            DetailRow('补充的话:', scenario.supplement ?? '-'),
+            DetailRow('拼出的话:', scenario.sentence ?? '-'),
+          ],
+        ),
       DetailSection(
         title: '用户输入',
         children: [
