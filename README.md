@@ -4,7 +4,7 @@ Lumen Labs 个人工作室后台管理系统，Flutter Web 独立项目。
 
 ## 本地运行
 
-后端默认地址为 `http://localhost:8080`，登录页中可以临时修改。
+后端默认地址为 `http://localhost:8081`，登录页中可以临时修改。
 
 ```bash
 flutter pub get
@@ -30,7 +30,7 @@ http://127.0.0.1:58439
 
 ```bash
 flutter run -d chrome \
-  --dart-define=ADMIN_API_BASE_URL=http://localhost:8080 \
+  --dart-define=ADMIN_API_BASE_URL=http://localhost:8081 \
   --dart-define=ADMIN_ENV=dev
 ```
 

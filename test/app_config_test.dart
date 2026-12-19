@@ -36,10 +36,23 @@ void main() {
       );
     });
 
+    test('本地开发默认使用 8081 并忽略旧的 localhost:8080 缓存', () {
+      final localDefault = AdminBuildConfig.defaultApiBaseUrl;
+      expect(localDefault, 'http://localhost:8081');
+      expect(
+        resolveInitialAdminApiBaseUrl(
+          defaultBaseUrl: localDefault,
+          savedBaseUrl: 'http://localhost:8080',
+          lockToDefault: false,
+        ),
+        localDefault,
+      );
+    });
+
     test('非正式环境保留合法的调试服务地址', () {
       expect(
         resolveInitialAdminApiBaseUrl(
-          defaultBaseUrl: 'http://localhost:8080',
+          defaultBaseUrl: 'http://localhost:8081',
           savedBaseUrl: 'http://192.168.1.20:8080',
           lockToDefault: false,
         ),

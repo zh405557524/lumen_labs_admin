@@ -10,7 +10,7 @@ class AdminBuildConfig {
   /// 后台接口默认地址。
   ///
   /// 正式构建优先使用 `ADMIN_API_BASE_URL`；未显式配置时，非本地域名部署
-  /// 自动使用当前页面同源地址，本地开发仍回落到 `localhost:8080`。
+  /// 自动使用当前页面同源地址，本地开发仍回落到 `localhost:8081`。
   static String get defaultApiBaseUrl {
     final configured = _configuredApiBaseUrl.trim();
     if (configured.isNotEmpty) {
@@ -23,7 +23,7 @@ class AdminBuildConfig {
         !isLoopbackAdminHost(pageUri.host)) {
       return pageUri.origin;
     }
-    return 'http://localhost:8080';
+    return 'http://localhost:8081';
   }
 
   static EnvironmentType? get environment {
