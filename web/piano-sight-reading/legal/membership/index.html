@@ -1,212 +1,541 @@
-<!doctype html>
-<html
-  lang="zh-CN"
-  data-language="zh"
-  data-title-zh="会员服务协议｜钢琴视奏 by Lumen Labs"
-  data-title-en="Membership Agreement | Piano Sight Reading by Lumen Labs"
-  data-description-zh="钢琴视奏会员服务协议，说明固定期限会员的权益、购买、有效期、退款和账号注销规则。"
-  data-description-en="Membership Agreement for Piano Sight Reading covering fixed-term benefits, purchases, duration, refunds, and account deletion."
->
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="钢琴视奏会员服务协议，说明固定期限会员的权益、购买、有效期、退款和账号注销规则。">
-  <meta name="robots" content="index,follow">
-  <link rel="canonical" href="https://www.lumentrain.com/piano-sight-reading/legal/membership/">
-  <link rel="icon" href="/images/landing/favicon.png">
-  <link rel="stylesheet" href="/piano-sight-reading/legal/assets/legal.css">
-  <title>会员服务协议｜钢琴视奏 by Lumen Labs</title>
-</head>
-<body>
-  <a class="skip-link" href="#legal-content"><span data-lang-content="zh">跳到协议正文</span><span data-lang-content="en">Skip to the agreement</span></a>
-  <header class="legal-header">
-    <div class="legal-header__inner">
-      <a class="legal-brand" href="/" aria-label="Piano Sight Reading home">
-        <img src="/images/landing/brand-mark.webp" alt="" width="52" height="52">
-        <span><span class="legal-brand__name">Piano Sight Reading</span><span class="legal-brand__studio">by Lumen Labs</span></span>
-      </a>
-      <div class="legal-header__actions">
-        <a class="home-link" href="/"><span data-lang-content="zh">返回官网</span><span data-lang-content="en">Official site</span></a>
-        <button class="language-toggle" type="button" data-language-toggle aria-label="Switch to English">EN</button>
+<!DOCTYPE html>
+<html lang="en" data-language="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="canonical" href="https://www.lumentrain.com/piano-sight-reading/legal/membership/" />
+    <title>Piano Sight Reading Membership Agreement</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        width: 100%;
+        min-height: 100vh;
+        background: #fff;
+        color: #000;
+        font-family: Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+          sans-serif;
+        line-height: 1.6;
+      }
+
+      .page {
+        width: 100%;
+        padding: 0 16px 32px;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      .content {
+        width: 100%;
+        padding-top: 18px;
+      }
+
+      h1 {
+        margin: 19pt 0 18pt;
+        text-align: center;
+        font-size: 24px;
+        line-height: 1.35;
+      }
+
+      h2 {
+        margin: 20px 0 8px;
+        font-size: 18px;
+        line-height: 1.45;
+      }
+
+      h3 {
+        margin: 16px 0 6px;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+
+      p {
+        margin: 8px 0;
+        font-size: 15px;
+      }
+
+      a {
+        color: #3370ff;
+        text-decoration: underline;
+        overflow-wrap: anywhere;
+      }
+
+      strong {
+        font-weight: 700;
+      }
+
+      .indent {
+        padding-left: 1em;
+      }
+    </style>
+    <style>
+      html[data-language="en"] [data-lang-content="zh"],
+      html[data-language="zh"] [data-lang-content="en"] {
+        display: none;
+      }
+
+      .language-toggle {
+        position: fixed;
+        z-index: 10;
+        top: 6px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid #d9d9d9;
+        border-radius: 50%;
+        background: #fff;
+        color: #000;
+        font: 600 14px/34px Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+        text-align: center;
+        cursor: pointer;
+      }
+
+      .language-toggle:focus-visible {
+        outline: 2px solid #3370ff;
+        outline-offset: 2px;
+      }
+    </style>
+    <script>
+      (function () {
+        var language =
+          new URLSearchParams(window.location.search).get("lang") === "zh"
+            ? "zh"
+            : "en";
+        document.documentElement.dataset.language = language;
+        document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+        if (language === "zh") {
+          document.title = "“钢琴视奏”会员服务协议";
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <button
+      class="language-toggle"
+      type="button"
+      data-language-toggle
+      aria-controls="membership-en membership-zh"
+    >
+      中
+    </button>
+
+    <div class="page">
+      <div class="content" id="membership-en" lang="en" data-lang-content="en">
+        <h1>Piano Sight Reading Membership Agreement</h1>
+
+        <p><strong>Updated: September 17, 2026</strong></p>
+        <p><strong>Effective: September 17, 2026</strong></p>
+
+        <p>
+          This Membership Agreement (the “Agreement”) is entered into between you and Lumen
+          Labs Studio, China (“Lumen Labs”, “we”, “us”, or “our”) and applies when you purchase
+          or use a Piano Sight Reading membership.
+        </p>
+        <p>
+          Please read this Agreement, the <a href="../terms/?lang=en">User Agreement</a>, and
+          the <a href="../privacy/?lang=en">Privacy Policy</a> before purchasing. The product,
+          term, price, currency, tax, and benefits shown on the confirmation screen form part
+          of your purchase terms.
+        </p>
+        <p>
+          <strong>
+            Membership is a one-time purchase for a fixed term. It does not automatically
+            renew or automatically charge you when the term expires.
+          </strong>
+        </p>
+
+        <h2>I. Membership Service Content</h2>
+        <p>
+          1.1 During an active term, membership unlocks the premium practice, score, record,
+          synchronization, or other features identified in the App for the product you
+          purchase. The exact benefits are those shown in the App and applicable store at the
+          time of purchase.
+        </p>
+        <p>
+          1.2 Membership is a limited right to access digital services, not ownership of the
+          App, its content, or any underlying intellectual property. You must continue to
+          comply with the User Agreement while using membership benefits.
+        </p>
+        <p>
+          1.3 Some benefits require a compatible device, network connection, account,
+          microphone or MIDI input, or separately licensed score content. Membership does not
+          grant rights in third-party musical works or guarantee compatibility with every
+          device or instrument.
+        </p>
+
+        <h2>II. Activation Conditions and Effective Rules</h2>
+        <p>
+          2.1 You must use an account or guest profile supported by the App and complete the
+          purchase through the official Apple App Store or Google Play flow. Do not purchase
+          through an unauthorized seller or provide payment outside the official store.
+        </p>
+        <p>
+          2.2 Current products provide fixed terms of 30, 90, or 365 days. Actual availability
+          is determined by the product displayed in the store. The membership begins when a
+          valid transaction is verified and the entitlement is successfully credited.
+        </p>
+        <p>
+          2.3 If a network, store, or verification delay prevents immediate activation, keep
+          the original transaction information and use Restore Purchases or contact support.
+          Do not repeatedly purchase solely because activation is delayed.
+        </p>
+        <p>
+          2.4 A later verified fixed-term purchase normally adds its full term to the existing
+          membership end time. It does not replace unused valid time. The entitlement shown by
+          our verified account record controls unless applicable store records or law require
+          correction.
+        </p>
+
+        <h2>III. Differences Between Android and iOS Payments</h2>
+        <p>
+          3.1 On iOS, Apple processes the transaction, payment method, receipt, cancellation,
+          and refund under App Store rules. On Android, Google processes those matters under
+          Google Play rules. We do not receive your full bank-card details.
+        </p>
+        <p>
+          3.2 Store accounts and purchase histories are managed separately by Apple and
+          Google. Use the original store account and its Restore Purchases function when
+          recovering a purchase. A transaction from one store cannot be converted into a
+          transaction record in the other store.
+        </p>
+        <p>
+          3.3 After successful verification, membership is associated with the relevant Piano
+          Sight Reading account and may be available on another compatible device after
+          synchronization. This does not transfer ownership of the underlying store purchase
+          or override store restrictions.
+        </p>
+
+        <h2>IV. Use and Restrictions of Membership Benefits</h2>
+        <p>
+          4.1 Membership is for the personal use of the account holder. It may not be sold,
+          leased, transferred, sublicensed, exchanged for money, or shared for commercial
+          gain.
+        </p>
+        <p>
+          4.2 You must not forge, alter, duplicate, or repeatedly reuse a receipt; bypass
+          access controls; attack verification interfaces; exploit a refund or chargeback to
+          keep benefits; or use any other fraudulent method to obtain membership.
+        </p>
+        <p>
+          4.3 A feature may have reasonable technical, device, fair-use, storage, or security
+          limits. Such limits do not permit us to remove the essential benefit of a paid term
+          without a remedy required by applicable law.
+        </p>
+
+        <h2>V. Membership Points and Digital Benefits</h2>
+        <p>
+          5.1 The current membership does not include cash, a deposit, stored monetary value,
+          or points that can be withdrawn, transferred, traded, or redeemed outside the App.
+        </p>
+        <p>
+          5.2 Membership time and unlocked digital functions are contractual service benefits,
+          not currency or property. Their use is limited to the App, the applicable term, and
+          the account to which they are credited.
+        </p>
+        <p>
+          5.3 If the App later introduces a separate point or promotional benefit, its clearly
+          disclosed rules will apply. Such a change will not convert existing membership time
+          into cash or transferable value.
+        </p>
+
+        <h2>VI. Renewal, Expiration, and Service Changes</h2>
+        <p>
+          6.1 Membership does not automatically renew. When the 30-, 90-, or 365-day term
+          expires, paid functions return to the non-member level unless you make another
+          purchase.
+        </p>
+        <p>
+          6.2 Time continues to run according to the verified membership end time even if you
+          do not use the App, lose network access, uninstall the App, change devices, or submit
+          an account-deletion request. These events do not pause or extend the term.
+        </p>
+        <p>
+          6.3 We may improve or replace individual benefits for product, security, technical,
+          legal, or store-policy reasons. If a change materially and adversely affects an
+          active paid term, we will provide reasonable notice and any remedy required by law.
+        </p>
+        <p>
+          6.4 Final account deletion terminates unused account-based benefits. Deletion itself
+          does not automatically create a refund. Review the
+          <a href="../account-deletion/?lang=en">Account Deletion Guide</a> before submitting
+          a request.
+        </p>
+
+        <h2>VII. Refunds and Exception Handling</h2>
+        <p>
+          7.1 Apple or Google controls charging and refund processing. Submit a refund request
+          to the store where the purchase occurred and follow its rules. We cannot approve or
+          directly issue a refund controlled by a store.
+        </p>
+        <p>
+          7.2 Membership is a digital service that begins after verification. Except where a
+          store approves a refund, a material service defect makes the purchased service
+          unusable, or applicable law requires a remedy, a completed and credited purchase is
+          not refundable merely because it was unused or you changed your mind.
+        </p>
+        <p>
+          7.3 If you were charged but membership was not activated, use Restore Purchases and
+          contact us with the store, product, transaction identifier, purchase time, and a
+          redacted proof of purchase. Do not send a full payment-card number or account
+          password.
+        </p>
+        <p>
+          7.4 If a refund, reversal, chargeback, cancellation, or fraudulent transaction is
+          confirmed, we may remove the corresponding membership time or benefits. Nothing in
+          this Agreement limits a mandatory consumer right to refund, withdrawal, repair, or
+          another remedy.
+        </p>
+
+        <h2>VIII. Handling of Breaches</h2>
+        <p>
+          8.1 For suspected fraud or abuse, we may temporarily delay activation or restoration
+          while verifying the transaction. We will use proportionate measures and restore a
+          valid entitlement after the issue is resolved.
+        </p>
+        <p>
+          8.2 If a breach is confirmed, we may reject an invalid claim, revoke improperly
+          obtained benefits, restrict the account, preserve evidence, or take other lawful
+          action. Responsibility for resulting loss is determined under applicable law.
+        </p>
+
+        <h2>IX. Terms for Minors</h2>
+        <p>
+          9.1 A minor must purchase membership only with the consent and supervision required
+          from a parent or legal guardian. Guardians should use store passwords, family
+          purchase controls, and device parental controls.
+        </p>
+        <p>
+          9.2 If a purchase was made without required guardian authorization, contact the
+          applicable store promptly. Refund availability is determined by store rules and
+          mandatory local law.
+        </p>
+
+        <h2>X. Agreement Changes</h2>
+        <p>
+          10.1 We may update this Agreement for changes in law, store policy, security,
+          technology, products, or membership benefits. We will publish the updated date and
+          provide reasonable notice of a material change.
+        </p>
+        <p>
+          10.2 A change will not retroactively reduce a benefit already paid for unless
+          required for law or security and accompanied by any remedy required by applicable
+          law. If separate consent is legally required, the change applies only after valid
+          consent.
+        </p>
+
+        <h2>XI. Governing Law and Dispute Resolution</h2>
+        <p>
+          11.1 This Agreement is governed by the laws of the People’s Republic of China,
+          without depriving you of mandatory consumer protections in your place of residence.
+        </p>
+        <p>
+          11.2 The parties should first attempt to resolve a dispute through good-faith
+          communication. If that fails, either party may submit it to a court with lawful
+          jurisdiction. Nothing here prevents you from using a store complaint, regulator, or
+          consumer-dispute process available under mandatory law.
+        </p>
+
+        <h2>XII. Contact Us</h2>
+        <p>
+          Service provider: Lumen Labs Studio, China.<br />
+          Support email:
+          <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>.
+        </p>
+        <p>
+          When contacting us about a purchase, include the platform, product, transaction
+          identifier, purchase time, and a redacted screenshot if available. This English
+          version controls if it conflicts with a translation, without limiting mandatory
+          consumer or data-protection rights under applicable law.
+        </p>
+      </div>
+
+      <div class="content" id="membership-zh" lang="zh-CN" data-lang-content="zh">
+        <h1>“钢琴视奏”会员服务协议</h1>
+
+        <p><strong>更新日期：2026年9月17日</strong></p>
+        <p><strong>生效日期：2026年9月17日</strong></p>
+
+        <p>
+          本会员服务协议（以下简称“本协议”）由您与位于中国的 Lumen Labs Studio（以下简称“Lumen Labs”“我们”或“我方”）订立，适用于您购买或使用“钢琴视奏”（Piano Sight Reading）会员服务的行为。
+        </p>
+        <p>
+          购买前，请阅读本协议、<a href="../terms/?lang=zh">《用户协议》</a>及<a href="../privacy/?lang=zh">《隐私政策》</a>。确认购买页面显示的商品、期限、价格、币种、税费和权益构成购买条款的一部分。
+        </p>
+        <p>
+          <strong>会员为固定期限的一次性购买，到期后不会自动续费，也不会自动扣款。</strong>
+        </p>
+
+        <h2>一、会员服务内容</h2>
+        <p>
+          1.1会员有效期内，您可以使用所购商品在本应用中标明的高级练习、曲谱、记录、同步或其他功能。具体权益以购买时本应用和相应商店展示的内容为准。
+        </p>
+        <p>
+          1.2会员是访问数字服务的有限权利，并不表示您取得本应用、内容或相关知识产权的所有权。使用会员权益时，您仍须遵守《用户协议》。
+        </p>
+        <p>
+          1.3部分权益需要兼容设备、网络连接、账号、麦克风或 MIDI 输入，或另行取得合法授权的曲谱内容。会员不授予您第三方音乐作品的权利，也不保证兼容所有设备和乐器。
+        </p>
+
+        <h2>二、开通条件与生效规则</h2>
+        <p>
+          2.1您应使用本应用支持的账号或游客身份，并通过官方 Apple App Store 或 Google Play 流程完成购买。请勿通过未经授权的销售方购买或在官方商店之外付款。
+        </p>
+        <p>
+          2.2当前商品提供 30 天、90 天或 365 天固定期限，实际可购买方案以商店展示为准。有效交易通过验证并成功入账时，会员开始生效。
+        </p>
+        <p>
+          2.3若因网络、商店或验单延迟未能立即开通，请保留原始交易信息，使用“恢复购买”或联系支持。不要仅因开通延迟而反复购买。
+        </p>
+        <p>
+          2.4后续通过验证的固定期限购买，通常会将完整期限叠加到现有会员截止时间之后，不会覆盖尚未使用的有效时间。除非商店记录或适用法律要求更正，以我们验证后的账号权益记录为准。
+        </p>
+
+        <h2>三、Android 端与 iOS 端支付差异</h2>
+        <p>
+          3.1在 iOS 端，交易、支付方式、收据、取消及退款由 Apple 按 App Store 规则处理；在 Android 端，上述事项由 Google 按 Google Play 规则处理。我们不会获得您的完整银行卡资料。
+        </p>
+        <p>
+          3.2Apple 与 Google 分别管理商店账号和购买记录。恢复购买时，请使用原购买商店账号及其恢复功能。一家商店的交易不能转换为另一家商店的交易记录。
+        </p>
+        <p>
+          3.3验证成功后，会员会与相应的“钢琴视奏”账号关联，并可在同步后于其他兼容设备使用，但这不会转移商店交易的归属，也不会绕过商店限制。
+        </p>
+
+        <h2>四、会员权益使用与限制</h2>
+        <p>
+          4.1会员仅供账号持有人本人使用，不得出售、出租、转让、再许可、兑换现金或以营利为目的共享。
+        </p>
+        <p>
+          4.2您不得伪造、篡改、复制或重复使用收据，不得绕过访问控制、攻击验单接口、利用退款或拒付保留权益，或以其他欺诈方式获取会员。
+        </p>
+        <p>
+          4.3某些功能可能具有合理的技术、设备、公平使用、存储或安全限制，但我们不得据此在不给予适用法律要求救济的情况下取消付费期限的核心权益。
+        </p>
+
+        <h2>五、会员积分与数字权益</h2>
+        <p>
+          5.1当前会员不包含现金、押金、储值，也不包含可以提现、转让、交易或在本应用之外兑换的积分。
+        </p>
+        <p>
+          5.2会员时间和已解锁数字功能属于合同项下的服务权益，不属于货币或财产，仅限在本应用、有效期限和入账账号内使用。
+        </p>
+        <p>
+          5.3若以后另行提供积分或促销权益，将适用当时清晰披露的专项规则，但不会因此把现有会员时间转化为现金或可转让价值。
+        </p>
+
+        <h2>六、续费、到期与服务变更</h2>
+        <p>
+          6.1会员不会自动续费。30 天、90 天或 365 天期限到期后，付费功能恢复为非会员级别；如需继续使用，您应自行再次购买。
+        </p>
+        <p>
+          6.2无论您是否使用本应用、失去网络连接、卸载应用、更换设备或提交账号注销申请，会员时间均按照验证后的截止时间继续计算，不暂停或顺延。
+        </p>
+        <p>
+          6.3我们可能因产品、安全、技术、法律或商店政策调整个别权益。若调整对有效付费期限产生重大不利影响，我们会提供合理通知和适用法律要求的救济。
+        </p>
+        <p>
+          6.4账号最终注销会终止尚未使用的账号权益，注销本身不自动产生退款。提交申请前请阅读<a href="../account-deletion/?lang=zh">《账号注销说明》</a>。
+        </p>
+
+        <h2>七、退款与异常处理</h2>
+        <p>
+          7.1扣款和退款由 Apple 或 Google 控制。您应向完成购买的商店提交退款申请并遵守其规则。对于由商店控制的退款，我们无法代替商店批准或直接退款。
+        </p>
+        <p>
+          7.2会员是验证后即开始提供的数字服务。除商店批准退款、重大服务缺陷导致所购服务完全无法使用，或适用法律要求救济外，已经完成并入账的购买不会仅因未使用或改变主意而退款。
+        </p>
+        <p>
+          7.3若已经扣款但会员未开通，请先使用“恢复购买”，并向我们提供商店、商品、交易标识、购买时间和经过遮挡的购买证明。不要发送完整银行卡号或账号密码。
+        </p>
+        <p>
+          7.4若退款、撤销、拒付、取消或欺诈交易得到确认，我们可以扣回对应会员时间或权益。本协议不限制适用法律赋予您的强制性退款、撤回、修复或其他消费者救济权利。
+        </p>
+
+        <h2>八、违约处理</h2>
+        <p>
+          8.1对于涉嫌欺诈或滥用的情况，我们可以在核验交易期间暂缓开通或恢复。我们会采取适当措施，并在问题解决后恢复有效权益。
+        </p>
+        <p>
+          8.2确认违约后，我们可以拒绝无效请求、撤销不当取得的权益、限制账号、保存证据或依法采取其他措施。由此产生的损失依适用法律确定责任。
+        </p>
+
+        <h2>九、未成年人使用条款</h2>
+        <p>
+          9.1未成年人只能在父母或其他法定监护人依法要求的同意和监督下购买会员。监护人应使用商店密码、家庭购买控制和设备家长控制功能。
+        </p>
+        <p>
+          9.2若购买未经所需的监护人授权，请及时联系相应应用商店。能否退款由商店规则和所在地强制性法律决定。
+        </p>
+
+        <h2>十、协议变更</h2>
+        <p>
+          10.1我们可能因法律、商店政策、安全、技术、商品或会员权益变化更新本协议，并标明更新日期，对重大变化提供合理通知。
+        </p>
+        <p>
+          10.2除非因法律或安全要求并同时提供适用法律要求的救济，变更不会追溯减少您已经支付的权益。依法需要单独同意时，变更仅在取得有效同意后适用。
+        </p>
+
+        <h2>十一、法律适用与争议解决</h2>
+        <p>
+          11.1本协议适用中华人民共和国法律，但不因此剥夺您居住地适用的强制性消费者保护。
+        </p>
+        <p>
+          11.2双方应首先通过善意沟通解决争议；协商不成的，任何一方可以向依法具有管辖权的法院提起诉讼。本条不妨碍您依法使用商店投诉、监管机构或消费者争议处理机制。
+        </p>
+
+        <h2>十二、联系我们</h2>
+        <p>
+          服务提供者：Lumen Labs Studio（中国）。<br />
+          支持邮箱：<a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>。
+        </p>
+        <p>
+          联系我们处理购买问题时，请提供平台、商品、交易标识、购买时间及经过遮挡的截图（如有）。中英文版本不一致时，以英文版本为准，但不限制适用法律赋予您的强制性消费者和数据保护权利。
+        </p>
       </div>
     </div>
-  </header>
 
-  <main class="legal-shell" id="legal-content" tabindex="-1">
-    <article class="legal-document" data-lang-content="zh">
-      <p class="document-kicker">Piano Sight Reading · Legal</p>
-      <h1>会员服务协议</h1>
-      <div class="document-meta">
-        <p><strong>生效日期：</strong>2026 年 9 月 17 日</p>
-        <p><strong>最后更新：</strong>2026 年 9 月 17 日</p>
-        <p><strong>服务提供者：</strong>Lumen Labs Studio（中国）</p>
-      </div>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var button = document.querySelector("[data-language-toggle]");
+        var titles = {
+          en: "Piano Sight Reading Membership Agreement",
+          zh: "“钢琴视奏”会员服务协议",
+        };
 
-      <p>本协议适用于“钢琴视奏”（Piano Sight Reading）中的固定期限会员服务，是《用户协议》的组成部分。购买前请同时阅读《用户协议》和《隐私政策》。点击确认购买或完成支付，表示您同意本协议。</p>
+        function render(language) {
+          root.dataset.language = language;
+          root.lang = language === "zh" ? "zh-CN" : "en";
+          document.title = titles[language];
+          button.textContent = language === "zh" ? "EN" : "中";
+          button.setAttribute(
+            "aria-label",
+            language === "zh" ? "Switch to English" : "切换到中文",
+          );
+          button.title =
+            language === "zh" ? "Switch to English" : "切换到中文";
+        }
 
-      <h2>1. 会员服务</h2>
-      <p>会员可在有效期内使用购买页面列明的高级功能，例如会员曲目练习、手机或钢琴模式、高级练习能力、学习记录与进度功能、跨设备同步及其他明确标记的会员权益。具体权益以购买时本应用和应用商店展示为准。</p>
-      <p>会员不代表您拥有本应用、曲库或内容的所有权，也不包括未在购买页面承诺的硬件、网络、教学或第三方服务。</p>
+        button.addEventListener("click", function () {
+          var language = root.dataset.language === "zh" ? "en" : "zh";
+          var url = new URL(window.location.href);
+          url.searchParams.set("lang", language);
+          window.history.replaceState({}, "", url);
+          render(language);
+          window.scrollTo(0, 0);
+        });
 
-      <h2>2. 产品类型与有效期</h2>
-      <ul>
-        <li>当前提供 30 天、90 天和 365 天固定期限会员，实际可购买方案以商店展示为准。</li>
-        <li>会员属于一次性、非自动续费购买。到期后不会自动扣款，您需要自行再次购买。</li>
-        <li>有效期从商店交易验真并成功开通权益时开始计算。</li>
-        <li>在同一账号再次购买时，符合条件的会员时长可在现有到期时间后顺延；最终结果以账号会员页为准。</li>
-        <li>会员按连续自然时间计算，不因未使用、离线、卸载、设备故障或临时无法练习而暂停。</li>
-      </ul>
-
-      <h2>3. 价格、币种与税费</h2>
-      <p>价格、币种、适用税费和可用支付方式由 Apple App Store 或 Google Play 在确认购买前显示。不同地区、平台或时间的价格可能不同。除非适用法律另有规定，您购买时确认的商店价格适用于该笔交易。</p>
-
-      <h2>4. 购买、验单与开通</h2>
-      <p>支付由相应应用商店处理。我们在收到并验证商店交易后为购买账号开通会员。网络或商店服务异常可能导致短暂延迟；请先使用“恢复购买”或“同步订单”，仍未到账时将商店订单号发送至 <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>。</p>
-      <p>不要向任何人提供商店密码、完整支付卡资料或设备验证码。客服处理验单时只会要求必要的账号和订单证明。</p>
-
-      <h2>5. 账号归属、恢复购买与设备</h2>
-      <ul>
-        <li>会员归属于完成购买时的钢琴视奏账号，不能转让、出售、出租或拆分。</li>
-        <li>请在购买前确认当前登录账号。使用另一个账号购买不会自动合并权益。</li>
-        <li>在支持的平台上，可通过同一商店账号和原钢琴视奏账号尝试恢复购买。</li>
-        <li>跨平台恢复受 Apple、Google 和产品配置限制；一个平台的购买不保证可在另一平台恢复。</li>
-        <li>合理范围内可在您的设备上使用会员，但不得共享账号或规避技术限制。</li>
-      </ul>
-
-      <h2>6. 退款与撤销</h2>
-      <p>购买、扣款和退款由 Apple App Store 或 Google Play 管理。退款请求通常应通过完成购买的平台提交，并适用其规则。我们无法代替应用商店批准或直接处理其控制的退款。</p>
-      <p>若适用法律赋予您撤销、退款、修复或其他强制性消费者权利，本协议不限制这些权利。退款获批、交易撤销、拒付或被认定为欺诈时，我们可以依法撤销对应会员权益。</p>
-
-      <h2>7. 权益调整与服务可用性</h2>
-      <p>我们可能改进会员功能、曲目和服务方式。对已购买会员的核心权益产生重大不利影响时，我们会提供合理通知，并按照适用法律采取继续提供、替代、延期或其他合理补救。日常维护、网络、设备或不可抗力可能造成短暂中断。</p>
-
-      <h2>8. 禁止行为</h2>
-      <p>不得伪造或重复使用交易凭证、利用退款或拒付保留权益、转售会员、共享账号牟利、绕过访问限制、攻击验单接口或实施其他欺诈行为。我们可暂停核验、拒绝异常开通或在确认违规后终止权益，并保留依法追究责任的权利。</p>
-
-      <h2>9. 未成年人购买</h2>
-      <p>未成年人应在监护人同意和监督下购买。监护人应使用应用商店的家庭购买、密码或家长控制功能管理交易。退款是否可用由适用法律和商店规则决定。</p>
-
-      <h2>10. 账号注销对会员的影响</h2>
-      <ul>
-        <li>发起注销后账号立即无法登录，会员权益也无法继续使用。</li>
-        <li>30 天撤销期内会员有效期继续计算，不暂停或顺延。</li>
-        <li>撤销注销并重新登录后，可继续使用届时尚未到期的权益。</li>
-        <li>注销最终完成后，会员权益终止，且不会自动转移到新账号。</li>
-        <li>注销本身不会自动产生退款；您仍可依据商店规则和强制性消费者权利申请退款。</li>
-      </ul>
-
-      <h2>11. 责任与其他条款</h2>
-      <p>会员服务的免责声明、责任限制、知识产权、账号处理、协议更新、适用法律和争议解决适用《用户协议》的相应条款。任何约定均不排除法律不得限制的责任或权利。</p>
-
-      <h2>12. 语言与联系</h2>
-      <p>本协议提供中文和英文版本。若内容不一致，以英文版本为准，但适用法律另有强制规定的除外。</p>
-      <p>Lumen Labs Studio（中国）<br>邮箱：<a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a><br>网站：<a href="https://www.lumentrain.com/">https://www.lumentrain.com/</a></p>
-
-      <nav class="document-nav" aria-label="钢琴视奏其他法律文件">
-        <p class="document-nav__title">钢琴视奏法律文件</p>
-        <div class="document-nav__links">
-          <a href="/piano-sight-reading/legal/terms/" data-preserve-language>用户协议</a>
-          <a href="/piano-sight-reading/legal/privacy/" data-preserve-language>隐私政策</a>
-          <a href="/piano-sight-reading/legal/account-deletion/" data-preserve-language>账号注销说明</a>
-        </div>
-      </nav>
-    </article>
-
-    <article class="legal-document" data-lang-content="en">
-      <p class="document-kicker">Piano Sight Reading · Legal</p>
-      <h1>Membership Agreement</h1>
-      <div class="document-meta">
-        <p><strong>Effective:</strong> September 17, 2026</p>
-        <p><strong>Last updated:</strong> September 17, 2026</p>
-        <p><strong>Service provider:</strong> Lumen Labs Studio, China</p>
-      </div>
-
-      <p>This Agreement applies to fixed-term membership in Piano Sight Reading and forms part of the Terms of Use. Please also read the Terms of Use and Privacy Policy before purchasing. By confirming a purchase or completing payment, you agree to this Agreement.</p>
-
-      <h2>1. Membership service</h2>
-      <p>During an active term, members may use premium features identified at purchase, such as member songs, phone or piano practice modes, advanced practice capabilities, learning history and progress, cross-device synchronization, and other clearly identified benefits. Benefits are those shown in the App and store at the time of purchase.</p>
-      <p>Membership does not transfer ownership of the App, catalog, or content and does not include hardware, connectivity, teaching, or third-party services not promised at checkout.</p>
-
-      <h2>2. Product type and term</h2>
-      <ul>
-        <li>We currently offer fixed terms of 30, 90, and 365 days, subject to store availability.</li>
-        <li>Membership is a one-time, non-renewing purchase. It does not charge automatically at expiry; you must purchase again.</li>
-        <li>The term begins when the store transaction is verified and benefits are successfully activated.</li>
-        <li>An eligible additional purchase on the same account may add time after the current expiry. The membership screen is the authoritative account status.</li>
-        <li>Terms run continuously and do not pause because of non-use, offline use, uninstallation, device problems, or a temporary inability to practise.</li>
-      </ul>
-
-      <h2>3. Price, currency, and tax</h2>
-      <p>The Apple App Store or Google Play displays the price, currency, applicable tax, and payment methods before confirmation. Prices may vary by region, platform, or time. Unless mandatory law says otherwise, the price you confirm applies to that transaction.</p>
-
-      <h2>4. Purchase, verification, and activation</h2>
-      <p>The relevant store processes payment. We activate membership after receiving and verifying the store transaction. Network or store disruption may delay activation. First use Restore Purchase or Sync Orders; if benefits remain unavailable, send the store order number to <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a>.</p>
-      <p>Never provide a store password, complete card details, or device verification code. Support requests only the minimum account and order evidence needed.</p>
-
-      <h2>5. Account ownership, restoration, and devices</h2>
-      <ul>
-        <li>Membership belongs to the Piano Sight Reading account used for purchase and cannot be transferred, sold, rented, or divided.</li>
-        <li>Confirm the signed-in account before purchase. Purchases made on another account do not merge automatically.</li>
-        <li>On supported platforms, you may attempt restoration using the same store account and original Piano Sight Reading account.</li>
-        <li>Cross-platform restoration is subject to Apple, Google, and product constraints; a purchase on one platform is not guaranteed to restore on another.</li>
-        <li>You may use membership on your devices within reasonable limits but may not share accounts or bypass technical controls.</li>
-      </ul>
-
-      <h2>6. Refunds and cancellation rights</h2>
-      <p>Apple or Google manages purchase, billing, and refund processing. Refund requests normally must be submitted to the store where the purchase occurred and are subject to its rules. We cannot approve or directly issue a refund controlled by a store.</p>
-      <p>This Agreement does not limit mandatory withdrawal, refund, repair, or consumer-remedy rights. If a refund, reversal, chargeback, or fraud finding is confirmed, we may lawfully revoke the associated benefits.</p>
-
-      <h2>7. Changes and availability</h2>
-      <p>We may improve membership features, songs, and delivery. If a change materially harms a core benefit already purchased, we will give reasonable notice and provide continued access, a substitute, extension, or another remedy where applicable law requires. Maintenance, networks, devices, or force majeure may cause temporary interruption.</p>
-
-      <h2>8. Prohibited conduct</h2>
-      <p>You must not forge or reuse transaction evidence, retain benefits through refund abuse or chargebacks, resell membership, share accounts for profit, bypass access restrictions, attack verification services, or commit fraud. We may pause verification, reject anomalous activation, or terminate benefits after confirming a violation.</p>
-
-      <h2>9. Purchases by minors</h2>
-      <p>Minors should purchase only with guardian consent and supervision. Guardians should use store family-purchase, password, and parental-control features. Refund availability is determined by applicable law and store rules.</p>
-
-      <h2>10. Effect of account deletion</h2>
-      <ul>
-        <li>The account becomes inaccessible immediately after a deletion request, so membership cannot be used.</li>
-        <li>The membership term continues during the 30-day revocation period and is not paused or extended.</li>
-        <li>If deletion is revoked and you sign in again, any then-unexpired benefits become available.</li>
-        <li>Final deletion ends membership and does not automatically transfer benefits to a new account.</li>
-        <li>Account deletion does not itself generate a refund; store rules and mandatory consumer rights remain available.</li>
-      </ul>
-
-      <h2>11. Liability and other terms</h2>
-      <p>The Terms of Use provisions on disclaimers, liability, intellectual property, account action, changes, governing law, and disputes apply to membership. Nothing excludes liability or rights that law does not allow us to limit.</p>
-
-      <h2>12. Language and contact</h2>
-      <p>This Agreement is available in Chinese and English. If the versions conflict, the English version controls, except where mandatory applicable law requires otherwise.</p>
-      <p>Lumen Labs Studio, China<br>Email: <a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a><br>Website: <a href="https://www.lumentrain.com/">https://www.lumentrain.com/</a></p>
-
-      <nav class="document-nav" aria-label="Other Piano Sight Reading legal documents">
-        <p class="document-nav__title">Piano Sight Reading legal</p>
-        <div class="document-nav__links">
-          <a href="/piano-sight-reading/legal/terms/" data-preserve-language>Terms of Use</a>
-          <a href="/piano-sight-reading/legal/privacy/" data-preserve-language>Privacy Policy</a>
-          <a href="/piano-sight-reading/legal/account-deletion/" data-preserve-language>Account Deletion Guide</a>
-        </div>
-      </nav>
-    </article>
-  </main>
-
-  <footer class="legal-footer">
-    <div class="legal-footer__inner">
-      <div class="legal-footer__brand">Lumen Labs</div>
-      <section aria-labelledby="footer-app-title">
-        <p class="legal-footer__app-title" id="footer-app-title"><span data-lang-content="zh">钢琴视奏</span><span data-lang-content="en">Piano Sight Reading</span></p>
-        <nav class="legal-footer__links" aria-label="Piano Sight Reading legal links">
-          <a href="/piano-sight-reading/legal/terms/" data-preserve-language><span data-lang-content="zh">用户协议</span><span data-lang-content="en">Terms</span></a>
-          <a href="/piano-sight-reading/legal/privacy/" data-preserve-language><span data-lang-content="zh">隐私政策</span><span data-lang-content="en">Privacy</span></a>
-          <a href="/piano-sight-reading/legal/membership/" data-preserve-language><span data-lang-content="zh">会员协议</span><span data-lang-content="en">Membership</span></a>
-          <a href="/piano-sight-reading/legal/account-deletion/" data-preserve-language><span data-lang-content="zh">账号注销</span><span data-lang-content="en">Account deletion</span></a>
-        </nav>
-      </section>
-      <div class="legal-footer__support"><span data-lang-content="zh">联系支持：</span><span data-lang-content="en">Support: </span><a href="mailto:support@lumen-labs.app">support@lumen-labs.app</a></div>
-    </div>
-  </footer>
-  <script src="/piano-sight-reading/legal/assets/legal.js" defer></script>
-</body>
+        render(root.dataset.language === "zh" ? "zh" : "en");
+      })();
+    </script>
+  </body>
 </html>

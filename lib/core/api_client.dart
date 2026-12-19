@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
 
 import '../models/admin_models.dart';
+import '../models/piano_soundfont_models.dart';
+import '../models/solfeggio_import_models.dart';
+import '../models/solfeggio_overview_models.dart';
 import '../models/melodeer_models.dart';
 
 class ApiException implements Exception {
@@ -103,6 +106,7 @@ class ApiClient {
     String? status,
     String? createdFrom,
     String? createdTo,
+    String? osType,
   }) async {
     final data = await _request(
       'GET',
@@ -115,6 +119,8 @@ class ApiClient {
         if (createdFrom != null && createdFrom.isNotEmpty)
           'createdFrom': createdFrom,
         if (createdTo != null && createdTo.isNotEmpty) 'createdTo': createdTo,
+        // 系统筛选只对钢琴视奏生效（2.11.4）：IOS / ANDROID / UNKNOWN。
+        if (osType != null && osType.isNotEmpty) 'osType': osType,
       },
     );
     return PageResult.fromJson(asMap(data), BackendUserListItem.fromJson);
@@ -171,6 +177,26 @@ class ApiClient {
   Future<AdminReviewAccount> reviewAccount() async {
     final data = await _request('GET', '/api/admin/review-account');
     return AdminReviewAccount.fromJson(asMap(data));
+  }
+
+  Future<AdminReviewSandboxAccess> reviewSandboxAllUsers() async {
+    final data = await _request(
+      'GET',
+      '/api/admin/review-account/sandbox-all-users',
+    );
+    return AdminReviewSandboxAccess.fromJson(asMap(data));
+  }
+
+  Future<AdminReviewSandboxAccess> changeReviewSandboxAllUsers({
+    required bool enabled,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'PATCH',
+      '/api/admin/review-account/sandbox-all-users',
+      data: {'enabled': enabled, 'reason': reason},
+    );
+    return AdminReviewSandboxAccess.fromJson(asMap(data));
   }
 
   Future<AdminReviewAccount> changeReviewFrozen({
@@ -1069,6 +1095,50 @@ class ApiClient {
     return PageResult.fromJson(asMap(data), SolfeggioAdminSong.fromJson);
   }
 
+  /// 导入状态条：`GET /api/admin/solfeggio/score-imports/summary`（2.11.1），
+  /// AD-01 打开和每 60 秒刷新时调用。
+  Future<SolfeggioImportSummary> solfeggioImportSummary() async {
+    final data = await _request(
+      'GET',
+      '/api/admin/solfeggio/score-imports/summary',
+    );
+    return SolfeggioImportSummary.fromJson(asMap(data));
+  }
+
+  /// 导入任务列表：`GET /api/admin/solfeggio/score-imports`（2.11.2），
+  /// 按创建时间倒序分页；`filter` 取值外或 `pageSize` 超范围返回 -400。
+  Future<PageResult<SolfeggioImportTaskItem>> solfeggioImportTasks({
+    SolfeggioImportFilter filter = SolfeggioImportFilter.all,
+    String? userId,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/solfeggio/score-imports',
+      query: {
+        'filter': filter.apiValue,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        'page': page,
+        'pageSize': pageSize,
+      },
+    );
+    return PageResult.fromJson(asMap(data), SolfeggioImportTaskItem.fromJson);
+  }
+
+  /// 数据概览：`GET /api/admin/solfeggio/overview`（2.11.3），AD-02 进页和切换区间时调用；
+  /// `range` 取值外返回 -400“区间无效”。
+  Future<SolfeggioOverview> solfeggioOverview(
+    SolfeggioOverviewRange range,
+  ) async {
+    final data = await _request(
+      'GET',
+      '/api/admin/solfeggio/overview',
+      query: {'range': range.apiValue},
+    );
+    return SolfeggioOverview.fromJson(asMap(data), requested: range);
+  }
+
   Future<SolfeggioCatalogSummary> solfeggioCatalogSummary() async {
     final data = await _request('GET', '/api/admin/solfeggio/summary');
     return SolfeggioCatalogSummary.fromJson(asMap(data));
@@ -1161,6 +1231,64 @@ class ApiClient {
       '/api/admin/solfeggio/seed/default-catalog',
     );
     return asMap(data);
+  }
+
+  Future<PianoSoundfontUploadTicket> preparePianoSoundfontUpload({
+    required String filename,
+    required String contentType,
+    required int sizeBytes,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/soundfonts/uploads/prepare',
+      data: {
+        'filename': filename,
+        'contentType': contentType,
+        'sizeBytes': sizeBytes,
+      },
+    );
+    return PianoSoundfontUploadTicket.fromJson(asMap(data));
+  }
+
+  Future<PianoSoundfontRelease> completePianoSoundfontUpload(int id) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/soundfonts/$id/upload-complete',
+    );
+    return PianoSoundfontRelease.fromJson(asMap(data));
+  }
+
+  Future<PianoSoundfontRelease> failPianoSoundfontUpload({
+    required int id,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/soundfonts/$id/upload-failed',
+      data: {'reason': reason},
+    );
+    return PianoSoundfontRelease.fromJson(asMap(data));
+  }
+
+  Future<List<PianoSoundfontRelease>> pianoSoundfonts() async {
+    final data = await _request('GET', '/api/admin/solfeggio/soundfonts');
+    return asList(
+      data,
+    ).map((item) => PianoSoundfontRelease.fromJson(asMap(item))).toList();
+  }
+
+  Future<PianoSoundfontRelease> publishPianoSoundfont({
+    required int id,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/solfeggio/soundfonts/$id/publish',
+      data: {'reason': reason},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return PianoSoundfontRelease.fromJson(asMap(data));
   }
 
   // ---------- 小鹿写歌（/api/admin/song/**，只在当前 App 是 melodeer 时可用） ----------

@@ -12,6 +12,8 @@ import 'app/melodeer/tasks_page.dart';
 import 'app/melodeer/works_page.dart';
 import 'app/offer_hunter/offer_hunter_page.dart';
 import 'app/solfeggio/catalog_page.dart';
+import 'app/solfeggio/import_tasks_page.dart';
+import 'app/solfeggio/overview_page.dart';
 import 'common/ai_billing_page.dart';
 import 'common/dashboard_page.dart';
 import 'common/feedback_page.dart';
@@ -195,6 +197,12 @@ class _ShellPageState extends State<ShellPage> {
         repository: repository,
       ),
       AdminSection.melodeerSettings => MelodeerSettingsPage(
+        repository: repository,
+      ),
+      AdminSection.solfeggioImportTasks => SolfeggioImportTasksPage(
+        repository: repository,
+      ),
+      AdminSection.solfeggioOverview => SolfeggioOverviewPage(
         repository: repository,
       ),
       AdminSection.feedback => FeedbackPage(repository: repository),
@@ -765,6 +773,16 @@ const adminNavigationGroups = <AdminNavGroup>[
       Icons.school_outlined,
     ),
     AdminNavItem(AdminSection.solfeggioCatalog, '钢琴视奏曲库', Icons.piano),
+    AdminNavItem(
+      AdminSection.solfeggioImportTasks,
+      '钢琴视奏导入任务',
+      Icons.cloud_sync_outlined,
+    ),
+    AdminNavItem(
+      AdminSection.solfeggioOverview,
+      '钢琴视奏数据概览',
+      Icons.insights_outlined,
+    ),
   ]),
   AdminNavGroup('小鹿写歌', [
     AdminNavItem(AdminSection.melodeerTasks, '任务', Icons.queue_music),
@@ -799,7 +817,9 @@ bool isAdminSectionVisibleForAppCode(AdminSection section, String appCode) {
   if (section == AdminSection.offerHunter) {
     return appCode == 'android_interview';
   }
-  if (section == AdminSection.solfeggioCatalog) {
+  if (section == AdminSection.solfeggioCatalog ||
+      section == AdminSection.solfeggioImportTasks ||
+      section == AdminSection.solfeggioOverview) {
     return appCode == 'solfeggio';
   }
   if (melodeerSections.contains(section)) {
@@ -844,6 +864,8 @@ String adminSectionTitle(AdminSection section) => switch (section) {
   AdminSection.melodeerModeration => '小鹿写歌 · 审核开关',
   AdminSection.melodeerOptions => '小鹿写歌 · 创作选项',
   AdminSection.melodeerSettings => '小鹿写歌 · 参数设置',
+  AdminSection.solfeggioImportTasks => '钢琴视奏导入任务',
+  AdminSection.solfeggioOverview => '钢琴视奏数据概览',
   AdminSection.feedback => '用户反馈',
   AdminSection.smsDebug => '验证码调试',
   AdminSection.versionUpdate => '版本策略',

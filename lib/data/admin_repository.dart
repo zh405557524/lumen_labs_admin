@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../models/admin_models.dart';
+import '../models/piano_soundfont_models.dart';
+import '../models/solfeggio_import_models.dart';
+import '../models/solfeggio_overview_models.dart';
 
 /// 管理端页面共享的真实数据仓储。
 ///
@@ -27,6 +30,14 @@ class AdminRepository extends ChangeNotifier {
 
   bool get isSuperAdmin => operator == 'admin';
 
+  Future<AdminReviewSandboxAccess> reviewSandboxAllUsers() =>
+      api.reviewSandboxAllUsers();
+
+  Future<AdminReviewSandboxAccess> changeReviewSandboxAllUsers({
+    required bool enabled,
+    required String reason,
+  }) => api.changeReviewSandboxAllUsers(enabled: enabled, reason: reason);
+
   List<AdminAppOption> appOptions = [];
   String? appOptionsError;
   bool appOptionsLoading = false;
@@ -41,6 +52,7 @@ class AdminRepository extends ChangeNotifier {
   Map<int, List<SolfeggioAdminArrangement>> solfeggioArrangements = {};
   String? solfeggioCatalogError;
   bool solfeggioCatalogLoading = false;
+  List<PianoSoundfontRelease> pianoSoundfonts = [];
 
   InviteRulesConfig inviteRules = InviteRulesConfig.defaults;
   List<InviteWithdrawalAdminItem> inviteWithdrawals = [];
@@ -278,6 +290,28 @@ class AdminRepository extends ChangeNotifier {
   Future<PointChargeOrderDetail> reconcileChargeBatch(String batchNo) =>
       api.reconcileChargeBatch(batchNo);
 
+  /// 读取钢琴视奏导入状态条（2.11.1），不缓存，每次取最新。
+  Future<SolfeggioImportSummary> loadSolfeggioImportSummary() =>
+      api.solfeggioImportSummary();
+
+  /// 读取钢琴视奏导入任务列表（2.11.2），不缓存。
+  Future<PageResult<SolfeggioImportTaskItem>> loadSolfeggioImportTasks({
+    SolfeggioImportFilter filter = SolfeggioImportFilter.all,
+    String? userId,
+    int page = 1,
+    int pageSize = 20,
+  }) => api.solfeggioImportTasks(
+    filter: filter,
+    userId: userId,
+    page: page,
+    pageSize: pageSize,
+  );
+
+  /// 读取钢琴视奏数据概览（2.11.3），不缓存，每次现查。
+  Future<SolfeggioOverview> loadSolfeggioOverview(
+    SolfeggioOverviewRange range,
+  ) => api.solfeggioOverview(range);
+
   Future<List<SolfeggioAdminSong>> loadSolfeggioSongs({
     String? keyword,
     bool force = false,
@@ -392,6 +426,56 @@ class AdminRepository extends ChangeNotifier {
   Future<Map<String, dynamic>> seedSolfeggioDefaultCatalog() async {
     final result = await api.seedSolfeggioDefaultCatalog();
     await loadSolfeggioSongs(force: true);
+    return result;
+  }
+
+  Future<List<PianoSoundfontRelease>> loadPianoSoundfonts() async {
+    pianoSoundfonts = await api.pianoSoundfonts();
+    notifyListeners();
+    return pianoSoundfonts;
+  }
+
+  Future<PianoSoundfontUploadTicket> preparePianoSoundfontUpload({
+    required String filename,
+    required String contentType,
+    required int sizeBytes,
+  }) => api.preparePianoSoundfontUpload(
+    filename: filename,
+    contentType: contentType,
+    sizeBytes: sizeBytes,
+  );
+
+  Future<PianoSoundfontRelease> completePianoSoundfontUpload(int id) async {
+    final result = await api.completePianoSoundfontUpload(id);
+    await loadPianoSoundfonts();
+    return result;
+  }
+
+  Future<PianoSoundfontRelease> failPianoSoundfontUpload({
+    required int id,
+    required String reason,
+  }) async {
+    final result = await api.failPianoSoundfontUpload(id: id, reason: reason);
+    pianoSoundfonts = [
+      result,
+      ...pianoSoundfonts.where((item) => item.id != result.id),
+    ];
+    notifyListeners();
+    return result;
+  }
+
+  Future<PianoSoundfontRelease> publishPianoSoundfont(
+    PianoSoundfontRelease release, {
+    required String reason,
+  }) async {
+    final signature = 'publish-soundfont:${release.id}';
+    final result = await api.publishPianoSoundfont(
+      id: release.id,
+      reason: reason,
+      idempotencyKey: idempotencyKeyFor(signature),
+    );
+    completeIdempotency(signature);
+    await loadPianoSoundfonts();
     return result;
   }
 

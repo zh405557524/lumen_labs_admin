@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/admin_ui.dart';
 import '../../core/api_client.dart';
+import '../../core/formatters.dart';
 import '../../data/admin_repository.dart';
 import '../../models/admin_models.dart';
 import '../page_helpers.dart';
+import 'apple_sandbox_access_panel.dart';
+import 'membership_action_dialog.dart';
 
 class UsersPage extends StatefulWidget {
   const UsersPage({super.key, required this.repository});
@@ -25,6 +28,9 @@ class _UsersPageState extends State<UsersPage>
   AdminReviewAccount? reviewAccount;
   String? status;
   DateTimeRange? registeredRange;
+
+  /// 系统筛选（钢琴视奏才有，2.11.4）：IOS / ANDROID / UNKNOWN，空为全部。
+  String? osType;
   String? error;
   int page = 1;
   int pageSize = 10;
@@ -71,6 +77,7 @@ class _UsersPageState extends State<UsersPage>
           status: status,
           createdFrom: registeredRange?.start.toIso8601String(),
           createdTo: endExclusive?.toIso8601String(),
+          osType: _isSolfeggio ? osType : null,
         ),
         widget.repository.api.userSummary(),
       ]);
@@ -80,7 +87,23 @@ class _UsersPageState extends State<UsersPage>
         summary = values[1] as AdminUserSummary;
       });
     } catch (value) {
-      if (mounted) setState(() => error = readableError(value));
+      if (!mounted) return;
+      if (value is ApiException &&
+          value.code == '-400' &&
+          _isSolfeggio &&
+          osType != null) {
+        // 系统筛选无效：提示后清掉系统筛选重查（计划 F-03 第 1 条）。
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('筛选条件无效')));
+        setState(() {
+          osType = null;
+          loading = false;
+        });
+        await _loadUsers(targetPage: 1);
+        return;
+      }
+      setState(() => error = readableError(value));
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -316,6 +339,23 @@ class _UsersPageState extends State<UsersPage>
                     ],
                     onChanged: (value) => setState(() => status = value),
                   ),
+                  if (_isSolfeggio)
+                    FilterSelect<String>(
+                      key: ValueKey('os-type-${osType ?? 'all'}'),
+                      value: osType,
+                      hint: '全部系统',
+                      width: 160,
+                      items: const [
+                        DropdownMenuItem(value: null, child: Text('全部系统')),
+                        DropdownMenuItem(value: 'IOS', child: Text('iOS')),
+                        DropdownMenuItem(
+                          value: 'ANDROID',
+                          child: Text('Android'),
+                        ),
+                        DropdownMenuItem(value: 'UNKNOWN', child: Text('未知')),
+                      ],
+                      onChanged: (value) => setState(() => osType = value),
+                    ),
                   SizedBox(
                     height: 48,
                     child: OutlinedButton.icon(
@@ -342,13 +382,16 @@ class _UsersPageState extends State<UsersPage>
                             setState(() {
                               status = null;
                               registeredRange = null;
+                              osType = null;
                             });
                             _loadUsers(targetPage: 1);
                           },
                   ),
                 ],
               ),
-              if (status != null || registeredRange != null) ...[
+              if (status != null ||
+                  registeredRange != null ||
+                  (_isSolfeggio && osType != null)) ...[
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
@@ -370,10 +413,16 @@ class _UsersPageState extends State<UsersPage>
                         ),
                         onDeleted: () => setState(() => registeredRange = null),
                       ),
+                    if (_isSolfeggio && osType != null)
+                      InputChip(
+                        label: Text('系统：${osTypeLabel(osType)}'),
+                        onDeleted: () => setState(() => osType = null),
+                      ),
                     TextButton(
                       onPressed: () => setState(() {
                         status = null;
                         registeredRange = null;
+                        osType = null;
                       }),
                       child: const Text('清空全部'),
                     ),
@@ -441,14 +490,15 @@ class _UsersPageState extends State<UsersPage>
               : Column(
                   children: [
                     AdminDataTable(
-                      minWidth: 1040,
-                      columns: const [
+                      minWidth: _isSolfeggio ? 1400 : 1040,
+                      columns: [
                         '昵称',
                         '手机号 / 用户 ID',
                         '用户状态',
                         '会员状态',
                         '可用积分',
                         '订单数',
+                        if (_isSolfeggio) ...['系统', 'App 版本', '最近活跃'],
                         '注册时间',
                         '操作',
                       ],
@@ -469,6 +519,13 @@ class _UsersPageState extends State<UsersPage>
                               ),
                               DataCell(Text('${user.availablePoints}')),
                               DataCell(Text('${user.orderCount}')),
+                              if (_isSolfeggio) ...[
+                                DataCell(
+                                  Text(osTypeLabel(user.client?.osType)),
+                                ),
+                                DataCell(Text(_clientVersion(user.client))),
+                                DataCell(Text(_clientLastActive(user.client))),
+                              ],
                               DataCell(Text(_shortDateTime(user.createdAt))),
                               actionCell([
                                 textAction('查看详情', () => _openDetail(user)),
@@ -593,6 +650,14 @@ class _UsersPageState extends State<UsersPage>
           subtitle: '管理 App Store 和 Google Play 审核账号的状态与沙盒能力。',
         ),
         if (error != null) ErrorBanner(message: error!),
+        if (_isSolfeggio)
+          AppleSandboxAccessPanel(
+            key: ValueKey(
+              'sandbox-all-users:${widget.repository.selectedAppCode}',
+            ),
+            repository: widget.repository,
+            sandboxMasterEnabled: account?.reviewSandboxEnabled,
+          ),
         ShellCard(
           title: 'App Store / Google Play 审核账号',
           child: account == null
@@ -717,6 +782,34 @@ class _UserPager extends StatelessWidget {
   }
 }
 
+/// 从其他页面（如钢琴视奏导入任务页）按用户号打开用户详情侧栏。
+///
+/// 只有用户号和昵称时用占位列表项打开，侧栏内部会按用户号重新读取完整详情。
+Future<void> showUserDetailDrawer(
+  BuildContext context, {
+  required AdminRepository repository,
+  required String userId,
+  String? nickname,
+  VoidCallback? onChanged,
+}) {
+  return showRightDrawer<void>(
+    context,
+    width: 420,
+    child: _UserDetailDrawer(
+      repository: repository,
+      user: BackendUserListItem(
+        id: userId,
+        nickname: nickname,
+        availablePoints: 0,
+        frozenPoints: 0,
+        vipStatus: 'NONE',
+        orderCount: 0,
+      ),
+      onChanged: onChanged ?? () {},
+    ),
+  );
+}
+
 class _UserDetailDrawer extends StatefulWidget {
   const _UserDetailDrawer({
     required this.repository,
@@ -793,6 +886,54 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('积分已调整')));
+      }
+    } catch (value) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(readableError(value))));
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  Future<void> _adjustMembership() async {
+    final value = detail;
+    if (value == null || submitting) return;
+    final request = await showDialog<MembershipAction>(
+      context: context,
+      builder: (_) => MembershipActionDialog(
+        member: AdminMembershipRecord(
+          userId: widget.user.id,
+          phoneMasked: value.account.phone ?? value.account.nickname ?? '-',
+          nickname: value.profile.nickname ?? value.account.nickname ?? '-',
+          entitlementCode: value.membership.entitlementCode ?? 'VIP',
+          status: value.membership.status,
+          endAt: DateTime.tryParse(value.membership.endAt ?? ''),
+        ),
+      ),
+    );
+    if (request == null || !mounted || submitting) return;
+    final signature =
+        'membership:${widget.user.id}:${request.action}:'
+        '${request.endAt?.toIso8601String() ?? ''}:${request.reason}';
+    setState(() => submitting = true);
+    try {
+      await widget.repository.api.adjustMembership(
+        userId: widget.user.id,
+        action: request.action,
+        reason: request.reason,
+        endAt: request.endAt,
+        idempotencyKey: widget.repository.idempotencyKeyFor(signature),
+      );
+      widget.repository.completeIdempotency(signature);
+      await _load();
+      widget.onChanged();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('会员权益已更新')));
       }
     } catch (value) {
       if (mounted) {
@@ -1040,6 +1181,15 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
                             : _adjustPoints,
                         child: const Text('调整积分'),
                       ),
+                      OutlinedButton(
+                        onPressed:
+                            submitting ||
+                                !canOperateActiveAccount ||
+                                value == null
+                            ? null
+                            : _adjustMembership,
+                        child: const Text('调整会员状态'),
+                      ),
                       if (canOperateActiveAccount)
                         FilledButton(
                           onPressed: submitting ? null : _toggleFrozen,
@@ -1083,6 +1233,11 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
             DetailRow('邮箱', value.account.email ?? '-'),
             DetailRow('邀请码', value.profile.inviteCode ?? '-'),
             DetailRow('App', value.account.appCode ?? '-'),
+            if (_isSolfeggio) ...[
+              DetailRow('系统', osTypeLabel(value.client?.osType)),
+              DetailRow('App 版本', _clientVersion(value.client)),
+              DetailRow('最近活跃', _clientLastActive(value.client)),
+            ],
           ],
         ),
         _DrawerSection(
@@ -1409,3 +1564,12 @@ String _day(DateTime value) {
   String two(int input) => input.toString().padLeft(2, '0');
   return '${value.year}-${two(value.month)}-${two(value.day)}';
 }
+
+/// 钢琴视奏用户的 App 版本，空显示“未知”。
+String _clientVersion(AdminUserClient? client) => client?.appVersion ?? '未知';
+
+/// 钢琴视奏用户的最近活跃时间（洛杉矶时间），空显示“未知”。
+String _clientLastActive(AdminUserClient? client) =>
+    client?.lastActiveAt == null
+    ? '未知'
+    : formatLosAngelesDateTime(client!.lastActiveAt);

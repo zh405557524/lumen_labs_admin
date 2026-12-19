@@ -11,7 +11,8 @@
   <meta property="og:locale" content="zh_CN" data-i18n-content="ogLocale">
   <meta property="og:title" content="钢琴视奏 by Lumen Labs" data-i18n-content="metaTitle">
   <meta property="og:description" content="从识谱到演奏，把眼前的音符变成指尖的旋律。" data-i18n-content="metaDescription">
-  <link rel="icon" type="image/png" sizes="64x64" href="images/landing/favicon.png">
+  <meta name="apple-itunes-app" content="app-id=6761509231">
+  <link rel="icon" type="image/png" sizes="64x64" href="res/images/landing/favicon.png">
   <title>钢琴视奏 by Lumen Labs｜让每一次视奏，都更从容</title>
   <style>
     :root {
@@ -846,7 +847,7 @@
     .download {
       color: #ffffff;
       background-color: #071642;
-      background-image: url("images/landing/download-piano.webp");
+      background-image: url("res/images/landing/download-piano.webp");
       background-repeat: no-repeat;
       background-position: center;
       background-size: cover;
@@ -887,15 +888,32 @@
       align-items: center;
     }
 
-    .store-button {
-      min-width: 210px;
+    .store-badge-link {
+      min-height: 84px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      transition: transform 180ms ease, filter 180ms ease;
     }
 
-    .store-button::after {
-      content: "↗";
-      margin-left: 2px;
-      font-size: 13px;
-      opacity: 0.72;
+    .store-badge-link:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .store-badge-link--apple img {
+      width: auto;
+      height: 56px;
+    }
+
+    .store-badge-link--google img {
+      width: auto;
+      height: 73px;
+    }
+
+    html[data-language="en"] .store-badge-link--google img {
+      height: 84px;
     }
 
     .support-note {
@@ -1383,8 +1401,8 @@
         width: 100%;
       }
 
-      .download-actions .button {
-        width: 100%;
+      .download-actions {
+        align-items: flex-start;
       }
 
       .support-note {
@@ -1428,7 +1446,7 @@
   <header class="site-header" aria-label="网站导航" data-i18n-aria="siteNavigation">
     <nav class="nav-shell">
       <a class="brand" href="#top" aria-label="钢琴视奏首页" data-i18n-aria="homeAria">
-        <img src="images/landing/brand-mark.webp" alt="" width="42" height="42">
+        <img src="res/images/landing/brand-mark.webp" alt="" width="42" height="42">
         <span class="brand-copy">
           <span class="brand-name" data-i18n="brandName">钢琴视奏</span>
           <span class="brand-byline">by Lumen Labs</span>
@@ -1479,7 +1497,7 @@
           </div>
         </div>
 
-        <img class="hero-visual" src="images/landing/hero-devices.webp" data-src-zh="images/landing/hero-devices.webp" data-src-en="images/landing/hero-devices-en.webp" alt="平板与手机上的钢琴视奏练习界面，展示五线谱、虚拟键盘和歌曲列表" data-i18n-alt="heroImageAlt" width="1600" height="901" fetchpriority="high">
+        <img class="hero-visual" src="res/images/landing/hero-devices.webp" data-src-zh="res/images/landing/hero-devices.webp" data-src-en="res/images/landing/hero-devices-en.webp" alt="平板与手机上的钢琴视奏练习界面，展示五线谱、虚拟键盘和歌曲列表" data-i18n-alt="heroImageAlt" width="1600" height="901" fetchpriority="high">
       </div>
     </section>
 
@@ -1493,7 +1511,7 @@
         <div class="feature-grid">
           <article class="feature-card">
             <div class="feature-visual">
-              <img src="images/landing/feature-note.webp" alt="高音谱号和单个音符" data-i18n-alt="noteImageAlt" width="720" height="240" loading="lazy">
+              <img src="res/images/landing/feature-note.webp" alt="高音谱号和单个音符" data-i18n-alt="noteImageAlt" width="720" height="240" loading="lazy">
             </div>
             <h3 data-i18n="notePractice">音符练习</h3>
             <p data-i18n="notePracticeDesc">专注音高识别，让读谱更熟悉。</p>
@@ -1501,7 +1519,7 @@
 
           <article class="feature-card">
             <div class="feature-visual">
-              <img src="images/landing/feature-song.webp" alt="五线谱上的一小段旋律" data-i18n-alt="songImageAlt" width="720" height="311" loading="lazy">
+              <img src="res/images/landing/feature-song.webp" alt="五线谱上的一小段旋律" data-i18n-alt="songImageAlt" width="720" height="311" loading="lazy">
             </div>
             <h3 data-i18n="songPractice">歌曲练习</h3>
             <p data-i18n="songPracticeDesc">走进完整乐句，在旋律中练习。</p>
@@ -1509,7 +1527,7 @@
 
           <article class="feature-card">
             <div class="feature-visual">
-              <img src="images/landing/feature-midi.webp" alt="一段钢琴键盘" data-i18n-alt="midiImageAlt" width="720" height="360" loading="lazy">
+              <img src="res/images/landing/feature-midi.webp" alt="一段钢琴键盘" data-i18n-alt="midiImageAlt" width="720" height="360" loading="lazy">
             </div>
             <h3 data-i18n="midiConnection">MIDI 连接</h3>
             <p data-i18n="midiConnectionDesc">连接你的键盘，让练习回到指尖。</p>
@@ -1520,7 +1538,7 @@
 
     <section class="screen-section experience" id="experience" aria-labelledby="experience-title">
       <div class="section-inner">
-        <img class="experience-visual" src="images/landing/practice-scene.webp" data-src-zh="images/landing/practice-scene.webp" data-src-en="images/landing/practice-scene-en.webp" alt="桌面上的平板正在显示钢琴乐谱和虚拟键盘，旁边摆放着古典音乐书籍" data-i18n-alt="experienceImageAlt" width="1600" height="800" loading="lazy">
+        <img class="experience-visual" src="res/images/landing/practice-scene.webp" data-src-zh="res/images/landing/practice-scene.webp" data-src-en="res/images/landing/practice-scene-en.webp" alt="桌面上的平板正在显示钢琴乐谱和虚拟键盘，旁边摆放着古典音乐书籍" data-i18n-alt="experienceImageAlt" width="1600" height="800" loading="lazy">
 
         <div class="experience-copy">
           <h2 class="section-title" id="experience-title" data-i18n="experienceTitle">看见音符，也看见进步。</h2>
@@ -1528,7 +1546,7 @@
 
           <div class="experience-list">
             <article class="experience-item">
-              <span class="experience-icon" aria-hidden="true"><img src="images/landing/icon-score.webp" alt=""></span>
+              <span class="experience-icon" aria-hidden="true"><img src="res/images/landing/icon-score.webp" alt=""></span>
               <div>
                 <h3 data-i18n="clearScores">清晰谱面</h3>
                 <p data-i18n="clearScoresDesc">简洁清晰的乐谱，专注于音乐本身。</p>
@@ -1536,7 +1554,7 @@
             </article>
 
             <article class="experience-item">
-              <span class="experience-icon" aria-hidden="true"><img src="images/landing/icon-feedback.webp" alt=""></span>
+              <span class="experience-icon" aria-hidden="true"><img src="res/images/landing/icon-feedback.webp" alt=""></span>
               <div>
                 <h3 data-i18n="instantFeedback">即时反馈</h3>
                 <p data-i18n="instantFeedbackDesc">弹奏后获得反馈，及时了解自己的表现。</p>
@@ -1544,7 +1562,7 @@
             </article>
 
             <article class="experience-item">
-              <span class="experience-icon" aria-hidden="true"><img src="images/landing/icon-focus.webp" alt=""></span>
+              <span class="experience-icon" aria-hidden="true"><img src="res/images/landing/icon-focus.webp" alt=""></span>
               <div>
                 <h3 data-i18n="focusedPractice">专注练习</h3>
                 <p data-i18n="focusedPracticeDesc">从音符到乐句，循序渐进地提升视奏能力。</p>
@@ -1588,7 +1606,7 @@
         </div>
 
         <div class="learning-media">
-          <img src="images/landing/learning-method.webp" alt="平板上的乐谱与正在弹奏的双手，表现从读谱到落键的过程" data-i18n-alt="methodImageAlt" width="1600" height="900" loading="lazy">
+          <img src="res/images/landing/learning-method.webp" alt="平板上的乐谱与正在弹奏的双手，表现从读谱到落键的过程" data-i18n-alt="methodImageAlt" width="1600" height="900" loading="lazy">
         </div>
       </div>
     </section>
@@ -1596,7 +1614,7 @@
     <section class="screen-section learning-split soft daily-routine" id="routine" aria-labelledby="routine-title">
       <div class="section-inner">
         <div class="learning-media">
-          <img src="images/landing/daily-routine.webp" alt="钢琴旁摆放着乐谱、平板、铅笔和练习计时器" data-i18n-alt="routineImageAlt" width="1600" height="900" loading="lazy">
+          <img src="res/images/landing/daily-routine.webp" alt="钢琴旁摆放着乐谱、平板、铅笔和练习计时器" data-i18n-alt="routineImageAlt" width="1600" height="900" loading="lazy">
         </div>
 
         <div class="learning-copy">
@@ -1635,7 +1653,7 @@
           <p class="section-lead" data-i18n="pathLead">把复杂的谱面，拆成四个可以完成的小台阶。</p>
         </header>
 
-        <img class="path-visual" src="images/landing/learning-path.webp" alt="从单个音符逐步发展为完整乐句和双手谱面的四个阶段" data-i18n-alt="pathImageAlt" width="1600" height="900" loading="lazy">
+        <img class="path-visual" src="res/images/landing/learning-path.webp" alt="从单个音符逐步发展为完整乐句和双手谱面的四个阶段" data-i18n-alt="pathImageAlt" width="1600" height="900" loading="lazy">
 
         <div class="path-stages">
           <article class="path-stage"><span>01</span><h3 data-i18n="path1Title">单音定位</h3><p data-i18n="path1Desc">熟悉谱号、线与间，快速找到对应琴键。</p></article>
@@ -1670,7 +1688,7 @@
         </div>
 
         <div class="learning-media">
-          <img src="images/landing/practice-habits.webp" alt="练习者在钢琴前看着平板乐谱专注弹奏" data-i18n-alt="habitsImageAlt" width="1600" height="900" loading="lazy">
+          <img src="res/images/landing/practice-habits.webp" alt="练习者在钢琴前看着平板乐谱专注弹奏" data-i18n-alt="habitsImageAlt" width="1600" height="900" loading="lazy">
         </div>
       </div>
     </section>
@@ -1724,21 +1742,31 @@
           <p class="section-lead" data-i18n="downloadLead">打开钢琴视奏，开始今天的练习。</p>
           <div class="download-actions" aria-label="应用下载" data-i18n-aria="storeDownloadOptions">
             <a
-              class="button button-secondary store-button"
-              href="https://apps.apple.com/us/app/piano-sight-reading-notes/id6761509231"
+              class="store-badge-link store-badge-link--apple"
+              href="https://apps.apple.com/app/id6761509231"
               target="_blank"
               rel="noopener noreferrer"
-              data-i18n="downloadIos"
               data-i18n-aria="downloadIosAria"
-            >App Store 下载</a>
+              aria-label="在 App Store 下载钢琴视奏，新窗口打开"
+            ><img
+              src="res/images/store-badges/app-store-zh-cn.svg"
+              data-src-zh="res/images/store-badges/app-store-zh-cn.svg"
+              data-src-en="res/images/store-badges/app-store-en.svg"
+              alt=""
+            ></a>
             <a
-              class="button button-store-outline store-button"
+              class="store-badge-link store-badge-link--google"
               href="https://play.google.com/store/apps/details?id=com.soul.solfeggio"
               target="_blank"
               rel="noopener noreferrer"
-              data-i18n="downloadAndroid"
               data-i18n-aria="downloadAndroidAria"
-            >Google Play 下载</a>
+              aria-label="在 Google Play 下载钢琴视奏，新窗口打开"
+            ><img
+              src="res/images/store-badges/google-play-zh-cn.png"
+              data-src-zh="res/images/store-badges/google-play-zh-cn.png"
+              data-src-en="res/images/store-badges/google-play-en.png"
+              alt=""
+            ></a>
           </div>
           <div class="support-note" id="support">
             <strong data-i18n="supportTitle">已在 App Store 与 Google Play 上线。</strong><br>
@@ -1752,7 +1780,7 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <img src="images/landing/brand-mark.webp" alt="" width="44" height="44">
+        <img src="res/images/landing/brand-mark.webp" alt="" width="44" height="44">
         <div>
           <strong data-i18n="footerBrand">Lumen Labs</strong>
           <span>lumentrain.com</span>
@@ -1776,6 +1804,7 @@
 
       <div class="footer-record">
         <span data-i18n="copyright">© 2026 Lumen Labs</span>
+        <span data-i18n="storeTrademarkNotice">Apple 和 Apple 标志是 Apple Inc. 的商标；Google Play 和 Google Play 标志是 Google LLC 的商标。</span>
       </div>
     </div>
   </footer>
@@ -1909,7 +1938,8 @@
           membershipAgreement: '会员协议',
           accountDeletion: '账号注销',
           contactSupport: '联系支持',
-          copyright: '© 2026 Lumen Labs'
+          copyright: '© 2026 Lumen Labs',
+          storeTrademarkNotice: 'Apple 和 Apple 标志是 Apple Inc. 的商标；Google Play 和 Google Play 标志是 Google LLC 的商标。'
         },
         en: {
           metaTitle: 'Piano Sight Reading by Lumen Labs',
@@ -2037,7 +2067,8 @@
           membershipAgreement: 'Membership Agreement',
           accountDeletion: 'Account Deletion',
           contactSupport: 'Contact Support',
-          copyright: '© 2026 Lumen Labs'
+          copyright: '© 2026 Lumen Labs',
+          storeTrademarkNotice: 'Apple and the Apple logo are trademarks of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.'
         }
       };
 
@@ -2054,6 +2085,25 @@
 
       function browserLanguage() {
         return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+      }
+
+      function queryLanguage() {
+        try {
+          var language = new URL(window.location.href).searchParams.get('lang');
+          return language === 'zh' || language === 'en' ? language : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function updateLanguageQuery(language) {
+        try {
+          var url = new URL(window.location.href);
+          url.searchParams.set('lang', language);
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        } catch (_) {
+          // Local storage remains the language preference when History API is unavailable.
+        }
       }
 
       function applyLanguage(language, persist) {
@@ -2115,7 +2165,9 @@
 
       document.querySelectorAll('[data-language-toggle]').forEach(function (button) {
         button.addEventListener('click', function () {
-          applyLanguage(currentLanguage === 'zh' ? 'en' : 'zh', true);
+          var nextLanguage = currentLanguage === 'zh' ? 'en' : 'zh';
+          applyLanguage(nextLanguage, true);
+          updateLanguageQuery(nextLanguage);
           var menu = button.closest('details');
           if (menu) menu.removeAttribute('open');
         });
@@ -2128,7 +2180,7 @@
         });
       });
 
-      var preferredLanguage = savedLanguage();
+      var preferredLanguage = queryLanguage() || savedLanguage();
       applyLanguage(preferredLanguage === 'zh' || preferredLanguage === 'en' ? preferredLanguage : browserLanguage(), false);
     }());
   </script>
