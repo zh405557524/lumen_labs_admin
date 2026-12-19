@@ -414,7 +414,6 @@ const melodeerMvVideoLabels = <String, String>{
   'READY': '已出视频',
   'FAILED': '失败',
   'REJECTED': '内容未通过审核',
-  'USE_IMAGE': '用分镜图顶上',
 };
 
 /// MV 结算状态中文名。
