@@ -1350,7 +1350,30 @@ class MelodeerMvDetail {
   }
 }
 
-/// 这一段能不能判不通过：MV 在生成中 / 待合成 / 已完成，且这段视频已出（READY）。
-bool canRejectMelodeerMvSegment(String mvStatus, String videoStatus) =>
-    const {'GENERATING', 'READY_TO_COMPOSE', 'COMPLETED'}.contains(mvStatus) &&
-    videoStatus == 'READY';
+/// MV 能不能人工终止：分镜中、等你确认、生成中、待合成（已完成和已结束的不能）。
+bool canTerminateMelodeerMv(String status) => const {
+  'STORYBOARDING',
+  'AWAITING_CONFIRM',
+  'GENERATING',
+  'READY_TO_COMPOSE',
+}.contains(status);
+
+/// 这一段能不能判不通过（和后端 M05 一致）：MV 在生成中 / 待合成 / 已完成；
+/// 没结算（`settleStatus` 是 NONE）时段是生成中、失败、已出视频都能判，已结算时只有已出视频（READY）的段能判。
+bool canRejectMelodeerMvSegment(
+  String mvStatus,
+  String videoStatus,
+  String settleStatus,
+) {
+  if (!const {
+    'GENERATING',
+    'READY_TO_COMPOSE',
+    'COMPLETED',
+  }.contains(mvStatus)) {
+    return false;
+  }
+  if (settleStatus == 'NONE') {
+    return const {'GENERATING', 'FAILED', 'READY'}.contains(videoStatus);
+  }
+  return videoStatus == 'READY';
+}

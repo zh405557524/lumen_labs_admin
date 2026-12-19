@@ -1434,6 +1434,19 @@ class ApiClient {
     return MelodeerMvDetail.fromJson(asMap(data));
   }
 
+  /// 人工终止 MV（按时长结算或退回一次，后端算钱）：`POST /api/admin/song/mvs/{id}/terminate`。
+  Future<MelodeerMvDetail> terminateMelodeerMv({
+    required String id,
+    required String reason,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/admin/song/mvs/$id/terminate',
+      data: {'reason': reason},
+    );
+    return MelodeerMvDetail.fromJson(asMap(data));
+  }
+
   /// 读参数设置：`GET /api/admin/song/settings`。
   Future<MelodeerSettings> melodeerSettings() async {
     final data = await _request('GET', '/api/admin/song/settings');

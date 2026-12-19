@@ -10,9 +10,7 @@ import 'melodeer_media_stub.dart'
     if (dart.library.js_interop) 'melodeer_media_web.dart';
 import 'melodeer_ui.dart';
 
-/// 小鹿写歌 MV 任务页：列表、筛选、分页；详情抽屉看积分、渠道、每段状态和每次出图出视频，可试看、判某段不通过。
-///
-/// 人工终止 MV 等后端接上 M06 的终止方法后再加（计划 B-06 终止部分阻塞）。
+/// 小鹿写歌 MV 任务页：列表、筛选、分页；详情抽屉看积分、渠道、每段状态和每次出图出视频，可试看、人工终止、判某段不通过。
 class MelodeerMvsPage extends StatefulWidget {
   const MelodeerMvsPage({super.key, required this.repository});
 
@@ -80,7 +78,7 @@ class _MelodeerMvsPageState extends State<MelodeerMvsPage> {
       width: 960,
       child: _MvDetailDrawer(repository: widget.repository, mvId: item.id),
     );
-    // 抽屉里可能判过不通过，关掉后刷新当前页。
+    // 抽屉里可能终止过或判过不通过，关掉后刷新当前页。
     if (mounted) _load();
   }
 
@@ -215,7 +213,7 @@ class _MelodeerMvsPageState extends State<MelodeerMvsPage> {
   }
 }
 
-/// MV 详情抽屉：基本信息、积分、渠道和模型、每段、出图出视频记录（可试看）；可判某段不通过。
+/// MV 详情抽屉：基本信息、积分、渠道和模型、每段、出图出视频记录（可试看）；可人工终止、判某段不通过。
 class _MvDetailDrawer extends StatefulWidget {
   const _MvDetailDrawer({required this.repository, required this.mvId});
 
@@ -231,7 +229,7 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
   String? error;
   bool loading = true;
 
-  /// 正在操作的段号或记录编号（取试看地址、判不通过），按钮变灰。
+  /// 正在操作的段号或记录编号（取试看地址、判不通过、终止），按钮变灰。
   String? busy;
 
   @override
@@ -341,12 +339,61 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
     }
   }
 
+  Future<void> _terminate() async {
+    final reason = await askReason(
+      context,
+      title: '人工终止 MV ${widget.mvId}',
+      message: '请填写终止原因（写进操作日志）。',
+      confirmLabel: '下一步',
+      danger: true,
+    );
+    if (reason == null || !mounted) return;
+    final confirmed = await confirmMelodeerAction(
+      context,
+      title: '确认终止',
+      message:
+          '确认终止 MV ${widget.mvId}？终止后不能恢复。\n没有视频的片段按时长退回一次；分镜阶段和“等你确认”时终止全额退回；已结算过的不再动积分。\n原因：$reason',
+      confirmLabel: '确认终止',
+      danger: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => busy = 'terminate');
+    try {
+      final updated = await widget.repository.api.terminateMelodeerMv(
+        id: widget.mvId,
+        reason: reason,
+      );
+      if (!mounted) return;
+      setState(() => detail = updated);
+      _toast(
+        '已终止：结算 ${updated.mv.settledPoints}、退回 ${updated.mv.refundedPoints}',
+      );
+    } catch (value) {
+      _toast('终止失败：${readableError(value)}');
+    } finally {
+      if (mounted) setState(() => busy = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final current = detail;
     return DrawerScaffold(
       title: 'MV 详情',
       subtitle: 'MV 编号 ${widget.mvId}',
+      footer: current == null || !canTerminateMelodeerMv(current.mv.status)
+          ? null
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                PrimaryActionButton(
+                  label: busy == 'terminate' ? '终止中…' : '人工终止',
+                  icon: Icons.stop_circle_outlined,
+                  danger: true,
+                  onPressed: busy == null ? _terminate : null,
+                ),
+              ],
+            ),
       children: [
         if (loading && current == null)
           const Padding(
@@ -511,6 +558,7 @@ class _MvDetailDrawerState extends State<_MvDetailDrawer> {
                         if (canRejectMelodeerMvSegment(
                           mv.status,
                           segment.videoStatus,
+                          mv.settleStatus,
                         ))
                           TextButton(
                             style: TextButton.styleFrom(

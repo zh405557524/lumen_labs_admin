@@ -238,17 +238,30 @@ void main() {
     });
   });
 
-  test('判某段不通过：MV 在生成中 / 待合成 / 已完成且这段已出视频', () {
-    const mvStatuses = [
-      'STORYBOARDING',
-      'AWAITING_CONFIRM',
-      'GENERATING',
-      'READY_TO_COMPOSE',
-      'COMPLETED',
-      'ABANDONED',
-      'FAILED',
-      'TERMINATED',
-    ];
+  const mvStatuses = [
+    'STORYBOARDING',
+    'AWAITING_CONFIRM',
+    'GENERATING',
+    'READY_TO_COMPOSE',
+    'COMPLETED',
+    'ABANDONED',
+    'FAILED',
+    'TERMINATED',
+  ];
+
+  test('人工终止：分镜中、等你确认、生成中、待合成能终止，其余不能', () {
+    for (final mv in mvStatuses) {
+      final expected = {
+        'STORYBOARDING',
+        'AWAITING_CONFIRM',
+        'GENERATING',
+        'READY_TO_COMPOSE',
+      }.contains(mv);
+      expect(canTerminateMelodeerMv(mv), expected, reason: mv);
+    }
+  });
+
+  test('判某段不通过：MV 在生成中 / 待合成 / 已完成；没结算时生成中、失败、已出视频的段能判，已结算只有已出视频的段', () {
     const videoStatuses = [
       'WAITING',
       'GENERATING',
@@ -257,16 +270,23 @@ void main() {
       'REJECTED',
       'USE_IMAGE',
     ];
-    for (final mv in mvStatuses) {
-      for (final video in videoStatuses) {
-        final expected =
-            {'GENERATING', 'READY_TO_COMPOSE', 'COMPLETED'}.contains(mv) &&
-            video == 'READY';
-        expect(
-          canRejectMelodeerMvSegment(mv, video),
-          expected,
-          reason: '$mv $video',
-        );
+    for (final settle in const ['NONE', 'SETTLED', 'REFUNDED']) {
+      for (final mv in mvStatuses) {
+        for (final video in videoStatuses) {
+          final mvOk = {
+            'GENERATING',
+            'READY_TO_COMPOSE',
+            'COMPLETED',
+          }.contains(mv);
+          final videoOk = settle == 'NONE'
+              ? {'GENERATING', 'FAILED', 'READY'}.contains(video)
+              : video == 'READY';
+          expect(
+            canRejectMelodeerMvSegment(mv, video, settle),
+            mvOk && videoOk,
+            reason: '$settle $mv $video',
+          );
+        }
       }
     }
   });
