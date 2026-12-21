@@ -477,6 +477,8 @@ class _WorkDetailDrawerState extends State<_WorkDetailDrawer> {
                 '类型:',
                 melodeerLabel(melodeerSongTypeLabels, current.item.songType),
               ),
+              if (current.item.songType == 'IMPORT')
+                DetailRow('原文件名:', current.sourceFilename ?? '-'),
               DetailRow(
                 '积分:',
                 '消耗 ${current.item.pricePoints}，退回 ${current.item.refundedPoints}',

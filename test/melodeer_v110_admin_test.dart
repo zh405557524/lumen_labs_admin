@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumen_labs_admin/models/admin_models.dart';
 import 'package:lumen_labs_admin/models/melodeer_models.dart';
+import 'package:lumen_labs_admin/pages/app/melodeer/melodeer_ui.dart';
 import 'package:lumen_labs_admin/pages/shell_page.dart';
 
 /// 小鹿写歌 v1.1.0 后台（M08、M11 MV 改版）逻辑测试：情景写歌配置、MV 配置（含视频模型参数）、MV 判不通过判定、
@@ -449,6 +450,35 @@ void main() {
       ),
       '已判不通过，整条 MV 已下架，没有要退的积分',
     );
+  });
+
+  test('作品上限按接口值读写，旧响应缺字段时用 1000', () {
+    expect(MelodeerSettings.fromJson({}).maxWorksPerUser, 1000);
+    for (final limit in [1, 5, 100000]) {
+      final settings = MelodeerSettings.fromJson({'maxWorksPerUser': limit});
+      expect(settings.maxWorksPerUser, limit);
+      expect(settings.toJson()['maxWorksPerUser'], limit);
+    }
+  });
+
+  test('导入作品展示类型和原文件名，其他类型不显示文件名', () {
+    final imported = MelodeerWorkDetail.fromJson({
+      'songType': 'IMPORT',
+      'sourceFilename': '海边.m4a',
+    });
+    expect(melodeerSongTypeLabels[imported.item.songType], '导入');
+    expect(imported.sourceFilename, '海边.m4a');
+    expect(
+      MelodeerWorkDetail.fromJson({'songType': 'IMPORT'}).sourceFilename,
+      isNull,
+    );
+    for (final type in ['SONG', 'INSTRUMENTAL', 'COVER']) {
+      final detail = MelodeerWorkDetail.fromJson({
+        'songType': type,
+        'sourceFilename': '原歌.mp3',
+      });
+      expect(detail.sourceFilename, isNull);
+    }
   });
 
   test('参数设置的时间轴开关：没有时为开，输出带上', () {

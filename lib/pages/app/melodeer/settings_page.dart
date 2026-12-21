@@ -6,7 +6,7 @@ import '../../../data/admin_repository.dart';
 import '../../../models/melodeer_models.dart';
 import '../../page_helpers.dart';
 
-/// 小鹿写歌参数设置页：最长等待、同时生成上限、帮写次数、保留和清理天数、预警收件人和阈值。
+/// 小鹿写歌参数设置页：最长等待、同时生成上限、帮写次数、作品上限、保留和清理天数、预警收件人和阈值。
 /// 保存前校验取值范围（以后端校验为准），保存后提示已生效。
 class MelodeerSettingsPage extends StatefulWidget {
   const MelodeerSettingsPage({super.key, required this.repository});
@@ -32,6 +32,13 @@ const _generationFields = [
   _IntField('timeoutMinutes', '最长等待（分钟）', '超过判超时并退回积分', 5, 240),
   _IntField('maxRunning', '同时生成上限', '每个用户同时进行的任务数', 1, 100),
   _IntField('lyricDailyLimit', '帮写歌词每天次数', '每人每天（UTC 日）', 1, 1000),
+  _IntField(
+    'maxWorksPerUser',
+    '每个账号最多保留几个作品',
+    '没删、没过期的都算，生成中的也算；到了上限写歌、改编、导入都会提示删掉一些',
+    1,
+    100000,
+  ),
   _IntField('retainDays', '作品保留天数', '成功后用户能看到多少天', 1, 3650),
   _IntField('purgeAfterDays', '保留期后清文件天数', '过保留期再过多少天删文件', 1, 3650),
 ];
@@ -94,6 +101,7 @@ class _MelodeerSettingsPageState extends State<MelodeerSettingsPage> {
       'timeoutMinutes': settings.timeoutMinutes,
       'maxRunning': settings.maxRunning,
       'lyricDailyLimit': settings.lyricDailyLimit,
+      'maxWorksPerUser': settings.maxWorksPerUser,
       'retainDays': settings.retainDays,
       'purgeAfterDays': settings.purgeAfterDays,
       'stuckGraceMinutes': settings.stuckGraceMinutes,
@@ -145,6 +153,7 @@ class _MelodeerSettingsPageState extends State<MelodeerSettingsPage> {
           timeoutMinutes: values['timeoutMinutes']!,
           maxRunning: values['maxRunning']!,
           lyricDailyLimit: values['lyricDailyLimit']!,
+          maxWorksPerUser: values['maxWorksPerUser']!,
           retainDays: values['retainDays']!,
           purgeAfterDays: values['purgeAfterDays']!,
           alertReceivers: receivers,
@@ -291,7 +300,7 @@ class _MelodeerSettingsPageState extends State<MelodeerSettingsPage> {
       controller: controllers[field.key]!,
       label: field.label,
       helper: '${field.helper}（${field.min}～${field.max}）',
-      width: 220,
+      width: field.key == 'maxWorksPerUser' ? 350 : 220,
       keyboardType: TextInputType.number,
     );
   }
