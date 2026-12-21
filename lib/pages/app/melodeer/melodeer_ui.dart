@@ -67,6 +67,7 @@ const melodeerSongTypeLabels = <String, String>{
   'SONG': '歌曲',
   'INSTRUMENTAL': '纯音乐',
   'COVER': '改编',
+  'IMPORT': '导入',
 };
 
 String melodeerLabel(Map<String, String> labels, String? code) {

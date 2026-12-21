@@ -354,7 +354,7 @@ class MelodeerWorkItem {
   final String generationTaskId;
   final String? title;
 
-  /// 类型：SONG / INSTRUMENTAL / COVER。
+  /// 类型：SONG / INSTRUMENTAL / COVER / IMPORT。
   final String songType;
   final String status;
 
@@ -416,6 +416,10 @@ class MelodeerWorkDetail {
   final List<MelodeerTrack> tracks;
 
   String? field(String key) => _text(raw[key]);
+
+  /// 导入歌曲的原文件名，仅供后台作品详情展示。
+  String? get sourceFilename =>
+      item.songType == 'IMPORT' ? field('sourceFilename') : null;
 
   factory MelodeerWorkDetail.fromJson(Map<String, dynamic> json) {
     return MelodeerWorkDetail(
@@ -493,6 +497,7 @@ class MelodeerSettings {
     required this.timeoutMinutes,
     required this.maxRunning,
     required this.lyricDailyLimit,
+    required this.maxWorksPerUser,
     required this.retainDays,
     required this.purgeAfterDays,
     required this.alertReceivers,
@@ -505,6 +510,10 @@ class MelodeerSettings {
   final int timeoutMinutes;
   final int maxRunning;
   final int lyricDailyLimit;
+
+  /// 每个账号可保留的作品数，包含生成中的作品。
+  final int maxWorksPerUser;
+
   final int retainDays;
   final int purgeAfterDays;
   final List<String> alertReceivers;
@@ -521,6 +530,7 @@ class MelodeerSettings {
       timeoutMinutes: _int(json['timeoutMinutes']) ?? 30,
       maxRunning: _int(json['maxRunning']) ?? 2,
       lyricDailyLimit: _int(json['lyricDailyLimit']) ?? 20,
+      maxWorksPerUser: _int(json['maxWorksPerUser']) ?? 1000,
       retainDays: _int(json['retainDays']) ?? 15,
       purgeAfterDays: _int(json['purgeAfterDays']) ?? 15,
       alertReceivers: asList(
@@ -537,6 +547,7 @@ class MelodeerSettings {
     'timeoutMinutes': timeoutMinutes,
     'maxRunning': maxRunning,
     'lyricDailyLimit': lyricDailyLimit,
+    'maxWorksPerUser': maxWorksPerUser,
     'retainDays': retainDays,
     'purgeAfterDays': purgeAfterDays,
     'alertReceivers': alertReceivers,
