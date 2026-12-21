@@ -19,7 +19,11 @@ class MvPrompt {
     }
     final expected = variables.map((e) => e['name'] as String).toSet();
     final found = _slot.allMatches(text).map((m) => m[1]!).toSet();
-    final missing = expected.difference(found);
+    final missing = variables
+        .where((v) => v['required'] != false)
+        .map((v) => v['name'] as String)
+        .toSet()
+        .difference(found);
     if (missing.isNotEmpty) return '缺少变量 ${missing.join('、')}';
     final extra = found.difference(expected);
     return extra.isEmpty ? null : '未知变量 ${extra.join('、')}';
@@ -75,6 +79,7 @@ class MvPromptSet {
         throw const FormatException('需要小鹿写歌版本 1 的提示词目录');
       }
       for (final entry in data['prompts']) {
+        if (entry is! Map) throw const FormatException('模板格式错误');
         final p = prompts
             .where((v) => v.code == entry['promptCode'])
             .firstOrNull;
@@ -93,7 +98,16 @@ class MvPromptSet {
         if (data[p.key] is String) result[p.key] = data[p.key] as String;
       }
     }
+    // 三项及五项旧目录保留新模板的当前草稿。
+    const legacy = {'storyboard', 'image', 'video'};
+    const previous = {...legacy, 'story', 'director'};
+    final keys = result.keys.toSet();
+    final old = [
+      legacy,
+      previous,
+    ].any((set) => keys.length == set.length && keys.containsAll(set));
     for (final p in prompts) {
+      if (old && !keys.contains(p.key)) continue;
       final issue = p.problem(result[p.key] ?? '');
       if (issue != null) throw FormatException('${p.name}：$issue');
     }

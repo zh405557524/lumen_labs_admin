@@ -128,9 +128,7 @@ class _PromptsState extends State<MelodeerPromptsPage> {
     }
     final parsed = data!.readDrafts(utf8.decode(bytes));
     if (!await _replaceDrafts() || !mounted) return;
-    drafts
-      ..clear()
-      ..addAll(parsed);
+    drafts.addAll(parsed);
     drafts.removeWhere(
       (k, v) => data!.current(data!.prompts.firstWhere((p) => p.key == k)) == v,
     );
@@ -218,6 +216,10 @@ class _PromptsState extends State<MelodeerPromptsPage> {
                 ],
               ),
               const SizedBox(height: 8),
+              if (d.prompts.any((item) => item.key == 'story'))
+                const Text(
+                  '电脑只提取并上传 BPM、拍点和能量曲线。服务端用 Claude 结合歌词做音乐艺术分析、创作全曲故事。同一歌曲版本复用已有分析与故事，修改模板只影响后续处理。每次新建 MV 会按选段创作导演剧本和分镜。',
+                ),
               const Text('导入只更新本页草稿，离开页面后草稿会丢失。预览仅替换示例变量，不调用模型。'),
             ],
           ),
@@ -289,7 +291,9 @@ class _PromptsState extends State<MelodeerPromptsPage> {
                 children: [
                   for (final v in p.variables)
                     ListTile(
-                      title: SelectableText('{${v["name"]}}  ·  ${v["label"]}'),
+                      title: SelectableText(
+                        '{${v["name"]}}  ·  ${v["label"]}  ·  ${v["required"] == false ? "可选" : "必填"}',
+                      ),
                       subtitle: SelectableText(v['example'].toString()),
                     ),
                 ],

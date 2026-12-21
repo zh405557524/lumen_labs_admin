@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumen_labs_admin/core/api_client.dart';
@@ -10,7 +12,14 @@ import 'package:lumen_labs_admin/pages/shell_page.dart';
 MvPromptSet sample({String? published}) => MvPromptSet.fromJson({
   'catalog': {
     'prompts': [
-      for (final key in ['storyboard', 'image', 'video'])
+      for (final key in [
+        'analysis',
+        'story',
+        'director',
+        'storyboard',
+        'image',
+        'video',
+      ])
         {
           'promptCode': 'melodeer.mv.$key',
           'displayName': key,
@@ -62,7 +71,7 @@ void main() {
   });
   test('导入导出保留变量、样例和未编辑项，拒绝跨应用和缺失变量', () {
     final d = sample();
-    final p = d.prompts.first;
+    final p = d.prompts[3];
     final raw = d.exportJson({'storyboard': 'new {title}'});
     expect(d.readDrafts(raw)['storyboard'], 'new {title}');
     expect(d.readDrafts(raw)['video'], d.prompts.last.fallback);
@@ -82,6 +91,30 @@ void main() {
       throwsFormatException,
     );
   });
+  test('旧三项导入不覆盖新模板，选填变量允许旧模板省略', () {
+    final d = sample();
+    final legacy = d.readDrafts(
+      '{"storyboard":"{title}","image":"{title}","video":"{title}"}',
+    );
+    expect(d.prompts, hasLength(6));
+    expect(
+      d.readDrafts(
+        jsonEncode({...legacy, 'story': '{title}', 'director': '{title}'}),
+      ),
+      hasLength(5),
+    );
+    expect(legacy.keys, unorderedEquals(['storyboard', 'image', 'video']));
+    final p = MvPrompt({
+      'variables': [
+        {'name': 'story'},
+        {'name': 'idea', 'required': false},
+      ],
+    });
+    expect(p.problem('{story}'), isNull);
+    expect(p.problem('{idea}'), isNotNull);
+    expect(p.problem('{story} {bad}'), isNotNull);
+    expect(d.readDrafts(d.exportJson({})), hasLength(6));
+  });
   testWidgets('草稿可跨模板切换，预览不提交，确认后只发布当前模板', (t) async {
     t.view.physicalSize = const Size(1300, 1300);
     t.view.devicePixelRatio = 1;
@@ -93,6 +126,11 @@ void main() {
         home: Scaffold(body: MelodeerPromptsPage(repository: repo)),
       ),
     );
+    await t.pumpAndSettle();
+    expect(find.text('story'), findsWidgets);
+    expect(find.text('director'), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(6));
+    await t.tap(find.text('storyboard'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextFormField), 'hello {title}');
     await t.pumpAndSettle();

@@ -12,6 +12,13 @@
 
 后端服务和前端 App 工程尚未在本后台工程中固定。涉及接口联调、业务裁剪或跨工程引用时，先从用户提供的路径、README 或当前任务上下文确认，不要沿用复制来源工程路径。
 
+## 工作区（产品、接口、开发计划）
+
+- 后台本身和小鹿计费后台（售价、成本、风控、经营报表页面）：`/Users/soul/work/MakeCodePlanWord/projects/Lumen Labs后台/`（按版本分文件夹，入口 `README.md`）；接口契约在开发中版本的 `03-技术规划/api.md`。
+- 小鹿写歌业务页面（作品、MV、选项等）：`/Users/soul/work/MakeCodePlanWord/projects/小鹿写歌/`。
+- 按开发中版本的 `04-开发计划/开发计划.md` 执行，只改计划列出的文件；实现和契约不一致时停下来报告，由写计划的人先改契约。
+- 共用后端：`/Users/soul/code/soul/service`。
+
 ## 项目规则要求
 
 - 当前工程是 Lumen Labs 个人工作室 Flutter Web 后台管理端。
