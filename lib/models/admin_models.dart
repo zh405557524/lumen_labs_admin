@@ -729,12 +729,37 @@ class BackendStats {
   }
 }
 
+/// 小鹿订单原币价格。历史参考价必须明确标记，不能推断为本单实付。
+class OrderStorePrice {
+  const OrderStorePrice(this.amountCents, this.currency, this.historical);
+
+  final int amountCents;
+  final String currency;
+  final bool historical;
+
+  static OrderStorePrice? parse(Object? raw) {
+    if (raw is! Map) return null;
+    final cents = raw['amountCents'];
+    final currency = raw['currency'];
+    final historical = raw['historical'];
+    if (cents is! int ||
+        cents < 0 ||
+        currency is! String ||
+        !RegExp(r'^[A-Z]{3}$').hasMatch(currency) ||
+        historical is! bool) {
+      return null;
+    }
+    return OrderStorePrice(cents, currency, historical);
+  }
+}
+
 class BackendOrder {
   const BackendOrder({
     required this.orderNo,
     required this.productType,
     required this.productCode,
     required this.amountCents,
+    this.storePrice,
     required this.status,
     this.channel,
     this.createdAt,
@@ -745,6 +770,7 @@ class BackendOrder {
   final String productType;
   final String productCode;
   final int amountCents;
+  final OrderStorePrice? storePrice;
   final String status;
   final String? channel;
   final String? createdAt;
@@ -756,6 +782,7 @@ class BackendOrder {
       productType: '${json['productType'] ?? ''}',
       productCode: '${json['productCode'] ?? ''}',
       amountCents: (json['amountCents'] as num?)?.toInt() ?? 0,
+      storePrice: OrderStorePrice.parse(json['storePrice']),
       status: '${json['status'] ?? ''}',
       channel: json['channel']?.toString(),
       createdAt: json['createdAt']?.toString(),
@@ -2764,6 +2791,7 @@ class AdminPaymentOrderRecord {
     required this.productType,
     required this.productName,
     required this.amountCents,
+    this.storePrice,
     required this.currency,
     required this.channel,
     required this.status,
@@ -2787,6 +2815,7 @@ class AdminPaymentOrderRecord {
   final int? cardType;
   final String productName;
   final int amountCents;
+  final OrderStorePrice? storePrice;
   final String currency;
   final String channel;
   final String status;
@@ -2810,6 +2839,7 @@ class AdminPaymentOrderRecord {
       cardType: (json['cardType'] as num?)?.toInt(),
       productName: '${json['productName'] ?? ''}',
       amountCents: (json['amountCents'] as num?)?.toInt() ?? 0,
+      storePrice: OrderStorePrice.parse(json['storePrice']),
       currency: '${json['currency'] ?? ''}',
       channel: '${json['channel'] ?? ''}',
       status: '${json['status'] ?? ''}',

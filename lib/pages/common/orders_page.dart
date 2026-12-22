@@ -89,7 +89,9 @@ class _OrdersPageState extends State<OrdersPage> {
                 DetailRow('商品类型:', detail.productType),
                 DetailRow(
                   '金额:',
-                  '${detail.currency} ${(detail.amountCents / 100).toStringAsFixed(2)}',
+                  widget.repository.selectedAppCode == 'melodeer'
+                      ? formatStorePrice(detail.storePrice)
+                      : '${detail.currency} ${(detail.amountCents / 100).toStringAsFixed(2)}',
                 ),
               ],
             ),
@@ -221,7 +223,10 @@ class _OrdersPageState extends State<OrdersPage> {
                               ),
                               DataCell(
                                 Text(
-                                  '${order.currency} ${(order.amountCents / 100).toStringAsFixed(2)}',
+                                  widget.repository.selectedAppCode ==
+                                          'melodeer'
+                                      ? formatStorePrice(order.storePrice)
+                                      : '${order.currency} ${(order.amountCents / 100).toStringAsFixed(2)}',
                                 ),
                               ),
                               DataCell(Text(order.channel)),

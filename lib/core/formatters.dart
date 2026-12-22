@@ -32,6 +32,22 @@ String formatShortDate(Object? value) {
   return parsed == null ? raw : _shortDateFormat.format(parsed);
 }
 
+/// 按原交易币种展示小鹿商店订单，不用内部商品快照补缺。
+String formatStorePrice(OrderStorePrice? price) {
+  if (price == null) return '—';
+  final symbol = switch (price.currency) {
+    'CNY' => '¥',
+    'USD' => r'$',
+    _ => null,
+  };
+  final amount = NumberFormat.currency(
+    locale: 'zh_CN',
+    name: price.currency,
+    symbol: symbol,
+  ).format(price.amountCents / 100);
+  return price.historical ? '历史参考价 $amount' : amount;
+}
+
 String moneyFromCents(int cents) {
   final amount = cents / 100;
   return cents % 100 == 0

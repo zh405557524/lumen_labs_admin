@@ -1296,7 +1296,11 @@ class _UserDetailDrawerState extends State<_UserDetailDrawer> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text('¥${(order.amountCents / 100).toStringAsFixed(2)}'),
+                      Text(
+                        widget.repository.selectedAppCode == 'melodeer'
+                            ? formatStorePrice(order.storePrice)
+                            : '¥${(order.amountCents / 100).toStringAsFixed(2)}',
+                      ),
                       StatusTag(order.status),
                     ],
                   ),
