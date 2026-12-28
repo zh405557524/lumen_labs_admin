@@ -2108,6 +2108,29 @@ class AiModelConfig {
   final int sortOrder;
   final String remark;
 
+  AiModelConfig copyWith({String? id, bool? defaultFlag, bool? enabled}) {
+    return AiModelConfig(
+      id: id ?? this.id,
+      sceneCode: sceneCode,
+      capabilityType: capabilityType,
+      providerCode: providerCode,
+      providerName: providerName,
+      providerLogoUrl: providerLogoUrl,
+      modelCode: modelCode,
+      modelName: modelName,
+      paramsJson: paramsJson,
+      chargeItemCode: chargeItemCode,
+      chargeItemName: chargeItemName,
+      unitType: unitType,
+      unitPoints: unitPoints,
+      pricingVersion: pricingVersion,
+      defaultFlag: defaultFlag ?? this.defaultFlag,
+      enabled: enabled ?? this.enabled,
+      sortOrder: sortOrder,
+      remark: remark,
+    );
+  }
+
   Map<String, Object?> toPayload() => {
     'sceneCode': sceneCode,
     'capabilityType': capabilityType,

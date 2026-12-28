@@ -5,6 +5,9 @@ import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../data/admin_repository.dart';
 import '../../models/admin_models.dart';
+import '../../models/melodeer_mv_switch.dart';
+import '../app/melodeer/mv_default_model_flow.dart';
+import 'ai_model_dialog.dart';
 
 class AiBillingPage extends StatefulWidget {
   const AiBillingPage({
@@ -23,6 +26,11 @@ class AiBillingPage extends StatefulWidget {
 class _AiBillingPageState extends State<AiBillingPage> {
   bool loading = true;
   String? error;
+
+  /// 正在切换默认模型：说明做到哪步，整页先不能点。
+  String? progress;
+
+  bool get _melodeer => widget.repository.api.appCode == 'melodeer';
 
   @override
   void initState() {
@@ -70,18 +78,25 @@ class _AiBillingPageState extends State<AiBillingPage> {
               ],
             ),
           ),
+          if (progress != null) ...[
+            const LinearProgressIndicator(),
+            Padding(padding: const EdgeInsets.all(8), child: Text(progress!)),
+          ],
           Expanded(
             child: loading
                 ? const Center(child: CircularProgressIndicator())
                 : error != null
                 ? _ErrorView(message: error!, onRetry: _load)
-                : TabBarView(
-                    children: [
-                      _providersTab(),
-                      _modelsTab(),
-                      _billingTab(),
-                      _ordersTab(),
-                    ],
+                : AbsorbPointer(
+                    absorbing: progress != null,
+                    child: TabBarView(
+                      children: [
+                        _providersTab(),
+                        _modelsTab(),
+                        _billingTab(),
+                        _ordersTab(),
+                      ],
+                    ),
                   ),
           ),
         ],
@@ -148,6 +163,7 @@ class _AiBillingPageState extends State<AiBillingPage> {
         label: const Text('新增'),
       ),
       child: DataTable(
+        columnSpacing: 32,
         columns: const [
           DataColumn(label: Text('能力')),
           DataColumn(label: Text('商家')),
@@ -162,7 +178,13 @@ class _AiBillingPageState extends State<AiBillingPage> {
           for (final item in models)
             DataRow(
               cells: [
-                DataCell(Text(item.capabilityType)),
+                DataCell(
+                  Text(
+                    item.sceneCode.isEmpty
+                        ? item.capabilityType
+                        : '${item.capabilityType}\n${item.sceneCode}',
+                  ),
+                ),
                 DataCell(
                   Text(
                     item.providerName.isEmpty
@@ -173,7 +195,22 @@ class _AiBillingPageState extends State<AiBillingPage> {
                 DataCell(Text('${item.modelName}\n${item.modelCode}')),
                 DataCell(Text(item.chargeItemCode)),
                 DataCell(Text('${item.unitPoints} / ${item.unitType}')),
-                DataCell(Text(item.defaultFlag ? '是' : '否')),
+                DataCell(
+                  item.defaultFlag
+                      ? const Text('是')
+                      // 放在“默认”这一列，窄一点的屏幕不用横着滚也看得到。
+                      // 宽度写死：中文字体晚到时表格列宽偏窄，字会被挤成竖排。
+                      : SizedBox(
+                          width: 104,
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                            ),
+                            onPressed: () => _setDefault(item),
+                            child: const Text('设为默认', softWrap: false),
+                          ),
+                        ),
+                ),
                 DataCell(Text(item.enabled ? '启用' : '停用')),
                 DataCell(
                   IconButton(
@@ -372,17 +409,114 @@ class _AiBillingPageState extends State<AiBillingPage> {
   }
 
   Future<void> _editModel(AiModelConfig? item) async {
-    final saved = await showDialog<AiModelConfig>(
-      context: context,
-      builder: (_) => _ModelDialog(
-        item: item,
-        sceneOptions: widget.repository.aiModelSceneOptions(
-          current: item?.sceneCode ?? '',
+    AiModelConfig? draft;
+    while (true) {
+      final saved = await showDialog<AiModelConfig>(
+        context: context,
+        builder: (_) => AiModelDialog(
+          item: item,
+          draft: draft,
+          sceneOptions: widget.repository.aiModelSceneOptions(
+            current: draft?.sceneCode ?? item?.sceneCode ?? '',
+          ),
+          models: widget.repository.aiModels,
+          providers: widget.repository.aiModelProviders,
+          billingItems: widget.repository.billingItems,
+          melodeer: _melodeer,
         ),
+      );
+      if (saved == null || !mounted) return;
+      final slot = _mvSlot(saved);
+      if (slot == null || !saved.defaultFlag) {
+        await _run(() => widget.repository.saveAiModel(saved));
+        return;
+      }
+      if (await _saveMvDefault(slot, saved, fromList: false)) return;
+      if (!mounted) return;
+      draft = saved;
+    }
+  }
+
+  /// 小鹿写歌 MV 的出图、出视频场景；其他 App、其他场景都为空。
+  MvModelSlot? _mvSlot(AiModelConfig model) =>
+      _melodeer ? MvModelSlot.of(model.sceneCode, model.capabilityType) : null;
+
+  /// 存成 MV 默认模型；什么都没写时返回 false。
+  Future<bool> _saveMvDefault(
+    MvModelSlot slot,
+    AiModelConfig target, {
+    required bool fromList,
+  }) async {
+    final result = await MvDefaultModelFlow(
+      context: context,
+      api: widget.repository.api,
+      slot: slot,
+      target: target,
+      fromList: fromList,
+      onProgress: _setProgress,
+    ).run();
+    if (!mounted || result == MvDefaultResult.untouched) return false;
+    await _load();
+    if (mounted && result == MvDefaultResult.saved) _toast('已保存');
+    return true;
+  }
+
+  void _setProgress(String? value) {
+    if (mounted) setState(() => progress = value);
+  }
+
+  void _toast(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
+
+  /// 列表里的“设为默认”：先确认从哪个换到哪个，停用的同时启用。
+  Future<void> _setDefault(AiModelConfig item) async {
+    final slot = _mvSlot(item);
+    if (slot != null) {
+      await _saveMvDefault(slot, item, fromList: true);
+      return;
+    }
+    final AiModelConfig? latest;
+    final AiModelConfig? old;
+    _setProgress('正在核对后台现在的配置…');
+    try {
+      final models = await widget.repository.api.aiModels();
+      latest = models.where((m) => m.id == item.id).firstOrNull;
+      old = aiModelInUse(item.sceneCode, item.capabilityType, models);
+    } catch (exception) {
+      if (mounted) _toast(readableError(exception));
+      return;
+    } finally {
+      _setProgress(null);
+    }
+    if (!mounted) return;
+    if (latest == null) {
+      _toast('这个模型后台已经没有了，请刷新页面');
+      return;
+    }
+    final target = latest;
+    final providers = widget.repository.aiModelProviders;
+    final name = aiModelDisplayName(target, providers);
+    final confirmed = await showLinesDialog(
+      context,
+      title: '设为默认模型',
+      lines: [
+        '场景：${target.sceneCode.isEmpty ? '（没填）' : target.sceneCode}，能力：${aiModelKindLabel(target.capabilityType)}',
+        old == null || old.id == target.id
+            ? '默认模型设成 $name'
+            : '默认模型从 ${aiModelDisplayName(old, providers)} 换成 $name',
+        if (!target.enabled) '$name 现在是停用的，会同时启用',
+        if (old != null && old.id != target.id) '原来的模型不会停用',
+      ],
+      cancelLabel: '取消',
+      confirmLabel: '确认',
+    );
+    if (!confirmed || !mounted) return;
+    await _run(
+      () => widget.repository.saveAiModel(
+        target.copyWith(defaultFlag: true, enabled: true),
       ),
     );
-    if (saved == null) return;
-    await _run(() => widget.repository.saveAiModel(saved));
   }
 
   Future<void> _editBillingItem(PointBillingItem? item) async {
@@ -687,171 +821,6 @@ class _ProviderDialogState extends State<_ProviderDialog> {
         providerName: name.text.trim(),
         logoUrl: logo.text.trim(),
         status: enabled ? 1 : 0,
-        sortOrder: int.tryParse(sort.text.trim()) ?? 0,
-        remark: widget.item?.remark ?? '',
-      ),
-    );
-  }
-}
-
-class _ModelDialog extends StatefulWidget {
-  const _ModelDialog({required this.item, required this.sceneOptions});
-
-  final AiModelConfig? item;
-  final List<AiModelSceneOption> sceneOptions;
-
-  @override
-  State<_ModelDialog> createState() => _ModelDialogState();
-}
-
-class _ModelDialogState extends State<_ModelDialog> {
-  late final TextEditingController capability = TextEditingController(
-    text: widget.item?.capabilityType ?? 'IMAGE',
-  );
-  late final TextEditingController provider = TextEditingController(
-    text: widget.item?.providerCode ?? '',
-  );
-  late final TextEditingController model = TextEditingController(
-    text: widget.item?.modelCode ?? '',
-  );
-  late final TextEditingController name = TextEditingController(
-    text: widget.item?.modelName ?? '',
-  );
-  late final TextEditingController params = TextEditingController(
-    text: widget.item?.paramsJson ?? '{}',
-  );
-  late final TextEditingController itemCode = TextEditingController(
-    text: widget.item?.chargeItemCode ?? '',
-  );
-  late final TextEditingController sort = TextEditingController(
-    text: '${widget.item?.sortOrder ?? 0}',
-  );
-  bool enabled = true;
-  bool defaultFlag = false;
-  String? sceneCode;
-  String? sceneError;
-
-  @override
-  void initState() {
-    super.initState();
-    enabled = widget.item?.enabled ?? true;
-    defaultFlag = widget.item?.defaultFlag ?? false;
-    final current = widget.item?.sceneCode ?? '';
-    sceneCode = current.isEmpty ? null : current;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.item == null ? '新增模型' : '编辑模型'),
-      content: SizedBox(
-        width: 520,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<String>(
-              key: const ValueKey('ai-model-scene'),
-              initialValue: sceneCode,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: '业务场景',
-                errorText: sceneError,
-                helperText: widget.sceneOptions.isEmpty
-                    ? '暂无可选场景，请先在“计费项与绑定”里新增计费项'
-                    : null,
-              ),
-              items: [
-                for (final option in widget.sceneOptions)
-                  DropdownMenuItem(
-                    value: option.code,
-                    child: Text(option.label, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (value) => setState(() {
-                sceneCode = value;
-                sceneError = null;
-              }),
-            ),
-            TextField(
-              controller: capability,
-              decoration: const InputDecoration(labelText: '能力类型'),
-            ),
-            TextField(
-              controller: provider,
-              decoration: const InputDecoration(labelText: '商家编码'),
-            ),
-            TextField(
-              controller: model,
-              decoration: const InputDecoration(labelText: '模型编码'),
-            ),
-            TextField(
-              controller: name,
-              decoration: const InputDecoration(labelText: '模型名称'),
-            ),
-            TextField(
-              controller: itemCode,
-              decoration: const InputDecoration(labelText: '计费项编码'),
-            ),
-            TextField(
-              controller: params,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(labelText: '参数 JSON'),
-            ),
-            TextField(
-              controller: sort,
-              decoration: const InputDecoration(labelText: '排序'),
-            ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: defaultFlag,
-              onChanged: (value) =>
-                  setState(() => defaultFlag = value ?? false),
-              title: const Text('默认模型'),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: enabled,
-              onChanged: (value) => setState(() => enabled = value),
-              title: const Text('启用'),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('保存')),
-      ],
-    );
-  }
-
-  void _submit() {
-    final scene = sceneCode?.trim() ?? '';
-    if (scene.isEmpty) {
-      setState(() => sceneError = '请选择业务场景');
-      return;
-    }
-    Navigator.of(context).pop(
-      AiModelConfig(
-        id: widget.item?.id ?? '',
-        sceneCode: scene,
-        capabilityType: capability.text.trim().toUpperCase(),
-        providerCode: provider.text.trim(),
-        providerName: widget.item?.providerName ?? '',
-        providerLogoUrl: widget.item?.providerLogoUrl ?? '',
-        modelCode: model.text.trim(),
-        modelName: name.text.trim(),
-        paramsJson: params.text.trim().isEmpty ? '{}' : params.text.trim(),
-        chargeItemCode: itemCode.text.trim(),
-        chargeItemName: widget.item?.chargeItemName ?? '',
-        unitType: widget.item?.unitType ?? '',
-        unitPoints: widget.item?.unitPoints ?? 0,
-        pricingVersion: widget.item?.pricingVersion ?? 1,
-        defaultFlag: defaultFlag,
-        enabled: enabled,
         sortOrder: int.tryParse(sort.text.trim()) ?? 0,
         remark: widget.item?.remark ?? '',
       ),

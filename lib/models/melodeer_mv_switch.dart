@@ -13,6 +13,17 @@ enum MvModelSlot {
   final String sceneCode;
   final String capabilityType;
   final String label;
+
+  /// 这个场景加能力是不是 MV 的；不是返回空。
+  static MvModelSlot? of(String sceneCode, String capabilityType) {
+    for (final slot in values) {
+      if (slot.sceneCode == sceneCode.trim() &&
+          slot.capabilityType == capabilityType.trim().toUpperCase()) {
+        return slot;
+      }
+    }
+    return null;
+  }
 }
 
 /// 隐私说明和 App 弹窗里，MV 画面只写了这一家。
@@ -21,7 +32,7 @@ const mvPrivacyProvider = 'kie';
 /// 选了别家时的提示，说法和隐私说明一致（“Kie.ai（生成歌曲和 MV 画面）”）。
 const mvPrivacyHint = '隐私说明里，MV 画面只写了 Kie.ai。换成别家，要先改隐私说明和 App 弹窗。';
 
-/// 内置推荐项：后台还没配置过也能选，切换时自动新建。参数以苹果审核总计划第 1 节第 3 条为准。
+/// 内置推荐项：后台还没配置过也能在“模型配置”弹窗里选。参数以苹果审核总计划第 1 节第 3 条为准。
 class MvModelPreset {
   const MvModelPreset({
     required this.slot,
@@ -80,111 +91,39 @@ const mvModelPresets = [
 String mvSwitchKey(String provider, String model) =>
     '${provider.trim().toLowerCase()}|${model.trim()}';
 
-/// 下拉里的一项：后台已配置的模型，或还没配置过的推荐项。
-class MvModelOption {
-  const MvModelOption({
-    required this.providerCode,
-    required this.providerName,
-    required this.modelCode,
-    required this.modelName,
-    required this.inUse,
-    this.config,
-    this.preset,
-  });
-
-  final String providerCode;
-  final String providerName;
-  final String modelCode;
-  final String modelName;
-
-  /// 新建的 MV 现在用的就是它。
-  final bool inUse;
-
-  /// 后台已有的配置；没配置过为空。
-  final AiModelConfig? config;
-  final MvModelPreset? preset;
-
-  String get key => mvSwitchKey(providerCode, modelCode);
-
-  /// 渠道名 + 模型名。
-  String get name => '$providerName · $modelName';
-
-  String get label {
-    if (inUse) return '$name（现在用的）';
-    if (config == null) return '$name（推荐，切换时自动配好）';
-    return config!.enabled ? name : '$name（已停用，切换时自动启用）';
+MvModelPreset? mvModelPreset(MvModelSlot slot, String provider, String model) {
+  for (final preset in mvModelPresets) {
+    if (preset.slot == slot &&
+        mvSwitchKey(preset.providerCode, preset.modelCode) ==
+            mvSwitchKey(provider, model)) {
+      return preset;
+    }
   }
+  return null;
 }
 
-List<AiModelConfig> _sceneModels(MvModelSlot slot, List<AiModelConfig> models) {
-  return models
-      .where(
-        (model) =>
-            model.sceneCode == slot.sceneCode &&
-            model.capabilityType.toUpperCase() == slot.capabilityType,
-      )
-      .toList();
-}
-
-/// 新建 MV 现在会用哪个，选法同后端 chooseEnabledModel：启用的里默认优先，再按排序、编号。
-AiModelConfig? mvModelInUse(MvModelSlot slot, List<AiModelConfig> models) {
-  final enabled = _sceneModels(slot, models).where((m) => m.enabled).toList()
-    ..sort((a, b) {
-      if (a.defaultFlag != b.defaultFlag) return a.defaultFlag ? -1 : 1;
-      final order = a.sortOrder.compareTo(b.sortOrder);
-      if (order != 0) return order;
-      return (int.tryParse(a.id) ?? 0).compareTo(int.tryParse(b.id) ?? 0);
-    });
-  return enabled.isEmpty ? null : enabled.first;
-}
-
-/// 下拉内容：该场景已配置的（含停用的），加上还没配置过的推荐项。
-List<MvModelOption> mvModelOptions(
-  MvModelSlot slot,
+/// 某个场景、能力现在会用哪个，选法同后端 chooseEnabledModel：启用的里默认优先，再按排序、编号。
+AiModelConfig? aiModelInUse(
+  String sceneCode,
+  String capabilityType,
   List<AiModelConfig> models,
-  List<AiModelProvider> providers,
 ) {
-  final configured = _sceneModels(slot, models);
-  final inUse = mvModelInUse(slot, models);
-  final presets = {
-    for (final preset in mvModelPresets)
-      if (preset.slot == slot)
-        mvSwitchKey(preset.providerCode, preset.modelCode): preset,
-  };
-  String providerName(String code, String fallback) {
-    final name = _provider(providers, code)?.providerName.trim() ?? '';
-    if (name.isNotEmpty) return name;
-    return fallback.trim().isEmpty ? code : fallback;
-  }
-
-  final keys = {
-    for (final m in configured) mvSwitchKey(m.providerCode, m.modelCode),
-  };
-  return [
-    for (final model in configured)
-      MvModelOption(
-        providerCode: model.providerCode,
-        providerName: providerName(model.providerCode, model.providerName),
-        modelCode: model.modelCode,
-        modelName: model.modelName.isEmpty ? model.modelCode : model.modelName,
-        inUse: model.id == inUse?.id,
-        config: model,
-        preset: presets[mvSwitchKey(model.providerCode, model.modelCode)],
-      ),
-    for (final entry in presets.entries)
-      if (!keys.contains(entry.key))
-        MvModelOption(
-          providerCode: entry.value.providerCode,
-          providerName: providerName(
-            entry.value.providerCode,
-            entry.value.providerName,
-          ),
-          modelCode: entry.value.modelCode,
-          modelName: entry.value.modelName,
-          inUse: false,
-          preset: entry.value,
-        ),
-  ];
+  final enabled =
+      models
+          .where(
+            (m) =>
+                m.enabled &&
+                m.sceneCode == sceneCode &&
+                m.capabilityType.toUpperCase() == capabilityType.toUpperCase(),
+          )
+          .toList()
+        ..sort((a, b) {
+          if (a.defaultFlag != b.defaultFlag) return a.defaultFlag ? -1 : 1;
+          final order = a.sortOrder.compareTo(b.sortOrder);
+          if (order != 0) return order;
+          return (int.tryParse(a.id) ?? 0).compareTo(int.tryParse(b.id) ?? 0);
+        });
+  return enabled.firstOrNull;
 }
 
 AiModelProvider? _provider(List<AiModelProvider> providers, String code) {
@@ -196,15 +135,35 @@ AiModelProvider? _provider(List<AiModelProvider> providers, String code) {
   return null;
 }
 
-/// 一次切换要做的事；算不出来时 [problem] 说明原因，什么都不改。
-class MvSwitchPlan {
-  const MvSwitchPlan({
+/// 商家名 + 模型名。
+String aiModelDisplayName(
+  AiModelConfig model, [
+  List<AiModelProvider> providers = const [],
+]) {
+  final provider = [
+    _provider(providers, model.providerCode)?.providerName.trim() ?? '',
+    model.providerName.trim(),
+    model.providerCode,
+  ].firstWhere((name) => name.isNotEmpty, orElse: () => '-');
+  final name = model.modelName.isEmpty ? model.modelCode : model.modelName;
+  return '$provider · $name';
+}
+
+/// 把一个模型设成 MV 默认要做的事；不能做时 [problem] 说明原因，什么都不改。
+class MvDefaultPlan {
+  const MvDefaultPlan({
+    required this.model,
+    required this.sameModel,
     this.problem,
     this.lines = const [],
     this.settings,
-    this.models = const {},
   });
 
+  /// 要保存成默认的模型（id 为空是新建）。
+  final AiModelConfig model;
+
+  /// 现在用的就是它，只是改别的字段。
+  final bool sameModel;
   final String? problem;
 
   /// 确认框里逐条列出的话。
@@ -213,104 +172,84 @@ class MvSwitchPlan {
   /// 要先保存的整份 MV 参数；不用改时为空。
   final Map<String, dynamic>? settings;
 
-  /// 要设成默认的模型（id 为空的是新建），先出图后出视频。
-  final Map<MvModelSlot, AiModelConfig> models;
-
-  bool get isEmpty => models.isEmpty;
-
   /// 两次算出来是不是同一件事：确认前后后台被别人改过就不一样。
   String get signature => jsonEncode({
+    'problem': problem,
     'lines': lines,
     'settings': settings,
-    'models': [
-      for (final model in models.values) {'id': model.id, ...model.toPayload()},
-    ],
+    'model': {'id': model.id, ...model.toPayload()},
   });
 }
 
-/// 按后台最新数据算出切换要做的事。[picked] 是两个下拉选中的键；和现在用的一样的那个不动。
-MvSwitchPlan buildMvSwitchPlan({
+/// 按后台最新数据算出把 [target] 设成默认要做的事。
+MvDefaultPlan buildMvDefaultPlan({
+  required MvModelSlot slot,
+  required AiModelConfig target,
   required MelodeerMvSettingsValue value,
   required List<AiModelConfig> models,
   required List<AiModelProvider> providers,
-  required Map<MvModelSlot, String?> picked,
 }) {
-  final lines = <String>[];
-  final targets = <MvModelSlot, AiModelConfig>{};
-  final oldNames = <String>[];
-  Map<String, dynamic>? settings;
+  final model = target.copyWith(defaultFlag: true, enabled: true);
+  final key = mvSwitchKey(model.providerCode, model.modelCode);
+  final name = aiModelDisplayName(model, providers);
+  final old = aiModelInUse(slot.sceneCode, slot.capabilityType, models);
+  final sameModel =
+      old != null && mvSwitchKey(old.providerCode, old.modelCode) == key;
+  MvDefaultPlan stop(String problem) =>
+      MvDefaultPlan(model: model, sameModel: sameModel, problem: problem);
 
-  for (final slot in MvModelSlot.values) {
-    final options = mvModelOptions(slot, models, providers);
-    final target = options.where((o) => o.key == picked[slot]).firstOrNull;
-    if (target == null) {
-      if (picked[slot] == null) continue;
-      return MvSwitchPlan(problem: '选的${slot.label}模型后台已经没有了，请重新选一个。');
-    }
-    if (target.inUse) continue;
-
-    final provider = _provider(providers, target.providerCode);
-    if (provider == null || !provider.enabled) {
-      return MvSwitchPlan(
-        problem:
-            '渠道“${target.providerName}”在后台${provider == null ? '还没有添加' : '是停用的'}，现在切不过去。'
-            '先到“AI 模型配置”里的“模型商家”，${provider == null ? '新增' : '启用'}编码为 ${target.providerCode} 的商家，再回来切换。',
-      );
-    }
-
-    final old = options.where((o) => o.inUse).firstOrNull;
-    if (old != null) oldNames.add(old.name);
-    lines.add('${slot.label}：从 ${old?.name ?? '（没有）'} 换成 ${target.name}');
-
-    if (slot == MvModelSlot.video) {
-      final video = _videoSettings(value, target);
-      if (video.problem != null) return MvSwitchPlan(problem: video.problem);
-      settings = video.settings;
-      lines.addAll(video.lines);
-    }
-
-    final config = target.config;
-    final preset = target.preset;
-    targets[slot] = AiModelConfig(
-      id: config?.id ?? '',
-      sceneCode: slot.sceneCode,
-      capabilityType: slot.capabilityType,
-      providerCode: config?.providerCode ?? preset!.providerCode,
-      providerName: target.providerName,
-      providerLogoUrl: '',
-      modelCode: config?.modelCode ?? preset!.modelCode,
-      modelName: config?.modelName ?? preset!.modelName,
-      paramsJson: config?.paramsJson ?? preset!.paramsJson,
-      // 新建的跟同场景现在用的绑同一个计费项；场景是空的就用后端给的 MV 计费项。
-      chargeItemCode:
-          config?.chargeItemCode ??
-          old?.config?.chargeItemCode ??
-          value.chargeItemCode,
-      chargeItemName: '',
-      unitType: '',
-      unitPoints: 0,
-      pricingVersion: 1,
-      defaultFlag: true,
-      enabled: true,
-      sortOrder: config?.sortOrder ?? 0,
-      remark: config?.remark ?? '',
+  final provider = _provider(providers, model.providerCode);
+  if (provider == null || !provider.enabled) {
+    final missing = provider == null;
+    return stop(
+      '商家“${provider?.providerName ?? model.providerCode}”${missing ? '还没有添加' : '是停用的'}，现在切不过去。'
+      '先到“模型商家”里${missing ? '新增' : '启用'}编码为 ${model.providerCode} 的商家，再回来切换。',
     );
   }
-  if (targets.isEmpty) return const MvSwitchPlan();
 
-  if (!targets.containsKey(MvModelSlot.video)) lines.add('清晰度和价格不变');
+  final lines = <String>[
+    sameModel
+        ? '${slot.label}：继续用 $name'
+        : '${slot.label}：从 ${old == null ? '（没有）' : aiModelDisplayName(old, providers)} 换成 $name',
+  ];
+  final existing = models.where((m) => m.id == model.id).firstOrNull;
+  if (existing != null && !existing.enabled) {
+    lines.add('$name 现在是停用的，会同时启用');
+  }
+  Map<String, dynamic>? settings;
+  if (slot == MvModelSlot.video) {
+    final video = _videoSettings(
+      value,
+      key,
+      name,
+      mvModelPreset(slot, model.providerCode, model.modelCode),
+    );
+    if (video.problem != null) return stop(video.problem!);
+    settings = video.settings;
+    lines.addAll(video.lines);
+  } else {
+    lines.add('清晰度和价格不变');
+  }
+  if (model.providerCode.trim().toLowerCase() != mvPrivacyProvider) {
+    lines.add(mvPrivacyHint);
+  }
   lines.add('只影响之后新建的 MV，已经在做的照旧用原来的模型');
-  if (targets.containsKey(MvModelSlot.video)) {
+  if (slot == MvModelSlot.video) {
     lines.add(
       '例外：在做的 MV 如果要重做片段，会用新的出视频模型。新模型没有那档清晰度、或一次出不了那么长，就重做不了；视频还没做齐的会自动结束，积分全额退回',
     );
   }
-  if (oldNames.isNotEmpty) {
+  if (old != null && !sameModel) {
     lines.add(
-      '${oldNames.join('、')} 不会停用，留给做到一半的 MV 用。等那些都做完了，可以到“AI 模型配置”页停用',
+      '${aiModelDisplayName(old, providers)} 不会停用，留给做到一半的 MV 用。等那些都做完了，可以在这里编辑它、关掉“启用”',
     );
   }
-  return MvSwitchPlan(lines: lines, settings: settings, models: targets);
+  return MvDefaultPlan(
+    model: model,
+    sameModel: sameModel,
+    lines: lines,
+    settings: settings,
+  );
 }
 
 class _VideoSettings {
@@ -324,7 +263,9 @@ class _VideoSettings {
 /// 出视频模型要的 MV 参数：缺行按推荐值补，默认清晰度没有时改成有的那档；都不缺就不用存。
 _VideoSettings _videoSettings(
   MelodeerMvSettingsValue value,
-  MvModelOption target,
+  String key,
+  String name,
+  MvModelPreset? recommended,
 ) {
   final next =
       jsonDecode(jsonEncode(value.rawSettings)) as Map<String, dynamic>;
@@ -333,16 +274,14 @@ _VideoSettings _videoSettings(
   var row = rows
       .whereType<Map>()
       .map(asMap)
-      .where(
-        (r) => mvSwitchKey('${r['provider']}', '${r['model']}') == target.key,
-      )
+      .where((r) => mvSwitchKey('${r['provider']}', '${r['model']}') == key)
       .firstOrNull;
   if (row == null) {
-    final preset = target.preset?.videoRow;
+    final preset = recommended?.videoRow;
     if (preset == null) {
       return _VideoSettings(
         problem:
-            '${target.name} 还没有视频模型参数，系统也没有它的推荐值。先在下面“视频模型参数”里加一行并保存，再回来切换。',
+            '$name 还没有视频模型参数，系统也没有它的推荐值。先不设默认、只把它存进来，再到“MV 配置”页的“视频模型参数”里给它加一行并保存，最后回这里点“设为默认”。',
       );
     }
     row = jsonDecode(jsonEncode(preset)) as Map<String, dynamic>;
@@ -371,7 +310,7 @@ _VideoSettings _videoSettings(
   if (prices.isEmpty) {
     return _VideoSettings(
       problem:
-          '换成 ${target.name} 后没有一档清晰度报得出价，MV 会停掉，所以没有切换。${broken.join('，')}。先到“积分计费”页处理好再切换。',
+          '换成 $name 后没有一档清晰度报得出价，MV 会停掉，所以没有切换。${broken.join('，')}。先到“积分计费”页处理好再切换。',
     );
   }
 
@@ -389,7 +328,7 @@ _VideoSettings _videoSettings(
   final price = prices[chosen];
   if (price != null && fee > price) {
     return _VideoSettings(
-      problem: '分镜费 $fee 积分比换完后的价格 $price 积分还高。先在下面把分镜费调低并保存，再切换。',
+      problem: '分镜费 $fee 积分比换完后的价格 $price 积分还高。先到“MV 配置”页把分镜费调低并保存，再切换。',
     );
   }
   final missing = [
