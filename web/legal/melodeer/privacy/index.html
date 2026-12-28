@@ -116,7 +116,7 @@ li { font-size: 15px; margin: 8px 0; }
 <p>1. <strong>应用运行</strong>：设备型号、系统版本、应用版本、界面语言、网络请求的 IP 地址和时间、出错信息。用于保障本应用正常运行、排查问题和防止滥用。</p>
 <p>2. <strong>注册与登录</strong>：您使用 Apple 或 Google 登录时，我们会收到其提供的账号标识，以及您授权提供的邮箱和名字，用于创建和识别您的账号。Apple 允许您隐藏真实邮箱，这种情况下我们收到的是 Apple 的转发邮箱。</p>
 <p><strong>邮箱注册与登录</strong>：您使用邮箱注册或登录时，我们会使用您的邮箱地址和密码验证身份、创建或访问账号。您注册账号或重设密码时，我们会向该邮箱发送验证码，用于核实您对邮箱的使用权。请勿将密码或验证码提供给客服或其他人。</p>
-<p>3. <strong>写歌与改编（核心功能）</strong>：您输入的灵感、歌名、歌词，选择的风格和人声选项，以及您上传用于改编的音频；生成的歌曲音频、歌词、封面图和生成记录（时间、状态、消耗的积分）。用于生成作品、保存作品供您播放和下载、进行内容安全审核，以及在生成失败时退回积分。内容安全审核：我们先按敏感词自动检查，再由 OpenAI 自动检查您输入的文字、AI 写出的歌词和 MV 剧本、MV 的分镜图和视频截图；无法确定的以及被举报的，由运营人员人工查看。制作 MV 时，我们还会保存 MV 的分镜图、视频片段和生成记录，用于在本应用里播放、合成 MV 和结算积分；合成好的 MV 只保存在您的设备上，您可以选择保存到相册。</p>
+<p>3. <strong>写歌与改编（核心功能）</strong>：您输入的灵感、歌名、歌词，选择的风格和人声选项，以及您上传用于改编的音频；生成的歌曲音频、歌词、封面图和生成记录（时间、状态、消耗的积分）。用于生成作品、保存作品供您播放和下载、进行内容安全审核，以及在生成失败时退回积分。内容安全审核：我们先按敏感词自动检查，再由 OpenAI 自动检查您输入的文字、AI 写出的歌词和 MV 剧本、MV 的分镜图和视频截图；您上传的音频，由我们自己的系统自动转成文字，再用同样的方式检查，不会为此把音频发给 OpenAI；无法确定的以及被举报的，由运营人员人工查看。制作 MV 时，我们还会保存 MV 的分镜图、视频片段和生成记录，用于在本应用里播放、合成 MV 和结算积分；合成好的 MV 只保存在您的设备上，您可以选择保存到相册。</p>
 <p>4. <strong>购买</strong>：您购买的商品、订单号、应用商店交易号、金额和币种、购买状态、退款状态。用于发放会员和积分、恢复购买、处理退款。付款在 App Store 或 Google Play 完成，我们收不到您的银行卡等支付信息。</p>
 <p>5. <strong>意见反馈与举报</strong>：您填写的内容、选择的举报原因、被举报作品的编号，以及您留下的联系方式（选填）。用于回复您、处理问题内容。</p>
 <p>6. <strong>安全保障</strong>：为防止作弊、盗用和滥用，我们可能使用上述设备信息和账号信息进行风险判断。</p>
@@ -142,7 +142,8 @@ li { font-size: 15px; margin: 8px 0; }
 3. 订单记录：按税务、会计等法律要求的期限保存。<br>
 4. 审核和举报记录：保存至处理完毕和法律要求的期限届满。<br>
 5. 日志：在排查问题和安全保障所需的最短期限内保存。为防止批量注册和盗用账号，我们会按 IP 地址统计注册、发送验证码和登录失败的次数，相关计数最长保存 30 天。<br>
-6. 导入的歌曲：您从手机导入、用来做 MV 的歌曲片段存放在我们的服务器上，只用来为您制作 MV，不发送给第三方，随作品到期一并删除。</p>
+6. 导入的歌曲：您从手机导入、用来做 MV 的歌曲片段存放在我们的服务器上，只用来为您制作 MV 和检查内容是否合规，不发送给第三方，随作品到期一并删除。<br>
+7. 从您上传的音频中识别出的文字：只用来检查内容是否合规，会发送给 OpenAI，随对应作品一并删除。</p>
 <p>期限届满后，我们会删除或匿名化处理您的个人信息。</p>
 <h2>四、我们如何共享、转让、公开披露您的个人信息</h2>
 <h3>（一）共享和转让</h3>
@@ -181,7 +182,7 @@ li { font-size: 15px; margin: 8px 0; }
 隐私政策：<a href="https://kie.ai/privacy-policy" rel="noopener">https://kie.ai/privacy-policy</a></p>
 <p>服务名称：OpenAI<br>
 使用目的：检查内容是否合规<br>
-涉及的信息：您输入的文字；AI 写出的歌词和 MV 剧本；MV 的分镜图和视频截图。不含您的账号和邮箱<br>
+涉及的信息：您输入的文字；从您上传的音频中识别出的文字；AI 写出的歌词和 MV 剧本；MV 的分镜图和视频截图。不含您的账号和邮箱<br>
 说明：OpenAI 说明默认不使用 API 内容训练模型；为防止滥用，相关记录默认可能保存最多 30 天，法律要求或安全保护确有需要时可能更久<br>
 隐私政策：<a href="https://openai.com/policies/privacy-policy/" rel="noopener">https://openai.com/policies/privacy-policy/</a></p>
 <p>AI 服务商是否保留以及保留多久您提交的内容，以其条款为准。</p>
@@ -259,7 +260,7 @@ li { font-size: 15px; margin: 8px 0; }
 <p>1. <strong>應用程式運作</strong>：裝置型號、系統版本、應用程式版本、介面語言、網路請求的 IP 位址和時間、錯誤資訊。用於保障本應用程式正常運作、排查問題和防止濫用。</p>
 <p>2. <strong>註冊與登入</strong>：您使用 Apple 或 Google 登入時，我們會收到其提供的帳號識別碼，以及您授權提供的電子郵件和名字，用於建立和識別您的帳號。Apple 允許您隱藏真實電子郵件，這種情況下我們收到的是 Apple 的轉寄電子郵件。</p>
 <p><strong>電子郵件註冊與登入</strong>：您使用電子郵件註冊或登入時，我們會使用您的電子郵件地址和密碼驗證身分、建立或存取帳號。您註冊帳號或重設密碼時，我們會向該電子郵件地址傳送驗證碼，用於核實您對該電子郵件地址的使用權。請勿將密碼或驗證碼提供給客服或其他人。</p>
-<p>3. <strong>寫歌與改編（核心功能）</strong>：您輸入的靈感、歌名、歌詞，選擇的風格和人聲選項，以及您上傳用於改編的音訊；生成的歌曲音訊、歌詞、封面圖和生成記錄（時間、狀態、消耗的積分）。用於生成作品、儲存作品供您播放和下載、進行內容安全審核，以及在生成失敗時退回積分。內容安全審核：我們先依敏感詞自動檢查，再由 OpenAI 自動檢查您輸入的文字、AI 寫出的歌詞和 MV 劇本、MV 的分鏡圖和影片截圖；無法確定的以及被檢舉的，由營運人員人工查看。製作 MV 時，我們還會保存 MV 的分鏡圖、影片片段和生成記錄，用於在本應用程式裡播放、合成 MV 和結算積分；合成好的 MV 只保存在您的裝置上，您可以選擇儲存到相簿。</p>
+<p>3. <strong>寫歌與改編（核心功能）</strong>：您輸入的靈感、歌名、歌詞，選擇的風格和人聲選項，以及您上傳用於改編的音訊；生成的歌曲音訊、歌詞、封面圖和生成記錄（時間、狀態、消耗的積分）。用於生成作品、儲存作品供您播放和下載、進行內容安全審核，以及在生成失敗時退回積分。內容安全審核：我們先依敏感詞自動檢查，再由 OpenAI 自動檢查您輸入的文字、AI 寫出的歌詞和 MV 劇本、MV 的分鏡圖和影片截圖；您上傳的音訊，由我們自己的系統自動轉成文字，再用同樣的方式檢查，不會為此把音訊傳送給 OpenAI；無法確定的以及被檢舉的，由營運人員人工查看。製作 MV 時，我們還會保存 MV 的分鏡圖、影片片段和生成記錄，用於在本應用程式裡播放、合成 MV 和結算積分；合成好的 MV 只保存在您的裝置上，您可以選擇儲存到相簿。</p>
 <p>4. <strong>購買</strong>：您購買的商品、訂單編號、應用程式商店交易編號、金額和幣別、購買狀態、退款狀態。用於發放會員和積分、恢復購買、處理退款。付款在 App Store 或 Google Play 完成，我們收不到您的銀行卡等付款資訊。</p>
 <p>5. <strong>意見回饋與檢舉</strong>：您填寫的內容、選擇的檢舉原因、被檢舉作品的編號，以及您留下的聯絡方式（選填）。用於回覆您、處理問題內容。</p>
 <p>6. <strong>安全保障</strong>：為防止作弊、盜用和濫用，我們可能使用上述裝置資訊和帳號資訊進行風險判斷。</p>
@@ -285,7 +286,8 @@ li { font-size: 15px; margin: 8px 0; }
 3. 訂單記錄：依稅務、會計等法律要求的期限保存。<br>
 4. 審核和檢舉記錄：保存至處理完畢和法律要求的期限屆滿。<br>
 5. 日誌：在排查問題和安全保障所需的最短期限內保存。為防止大量註冊和盜用帳號，我們會按 IP 位址統計註冊、傳送驗證碼和登入失敗的次數，相關計數最長保存 30 天。<br>
-6. 匯入的歌曲：您從手機匯入、用來製作 MV 的歌曲片段存放在我們的伺服器上，僅用於為您製作 MV，不會傳送給第三方，隨作品到期一併刪除。</p>
+6. 匯入的歌曲：您從手機匯入、用來製作 MV 的歌曲片段存放在我們的伺服器上，僅用於為您製作 MV 和檢查內容是否合規，不會傳送給第三方，隨作品到期一併刪除。<br>
+7. 從您上傳的音訊中識別出的文字：僅用於檢查內容是否合規，會傳送給 OpenAI，隨對應作品一併刪除。</p>
 <p>期限屆滿後，我們會刪除或匿名化處理您的個人資料。</p>
 <h2>四、我們如何分享、轉讓、公開揭露您的個人資料</h2>
 <h3>（一）分享和轉讓</h3>
@@ -324,7 +326,7 @@ li { font-size: 15px; margin: 8px 0; }
 隱私政策：<a href="https://kie.ai/privacy-policy" rel="noopener">https://kie.ai/privacy-policy</a></p>
 <p>服務名稱：OpenAI<br>
 使用目的：檢查內容是否合規<br>
-涉及的資訊：您輸入的文字；AI 寫出的歌詞和 MV 劇本；MV 的分鏡圖和影片截圖。不含您的帳號和電子郵件<br>
+涉及的資訊：您輸入的文字；從您上傳的音訊中識別出的文字；AI 寫出的歌詞和 MV 劇本；MV 的分鏡圖和影片截圖。不含您的帳號和電子郵件<br>
 說明：OpenAI 說明預設不使用 API 內容訓練模型；為防止濫用，相關記錄預設可能保存最多 30 天，法律要求或安全保護確有需要時可能更久<br>
 隱私政策：<a href="https://openai.com/policies/privacy-policy/" rel="noopener">https://openai.com/policies/privacy-policy/</a></p>
 <p>AI 服務商是否保留以及保留多久您提交的內容，以其條款為準。</p>
@@ -402,7 +404,7 @@ li { font-size: 15px; margin: 8px 0; }
 <p>1. <strong>Running the App</strong>: Device model, OS version, App version, interface language, IP address and time of network requests, and error information. Used to keep the App running properly, troubleshoot problems, and prevent abuse.</p>
 <p>2. <strong>Sign-up and sign-in</strong>: When you sign in with Apple or Google, we receive the account identifier they provide and the email and name you authorize them to share. Used to create and identify your account. Apple lets you hide your real email address; in that case, we receive an Apple relay email address.</p>
 <p><strong>Email registration and sign-in</strong>: When you register or sign in with an email address, we use your email address and password to verify your identity and to create or access your account. When you register or reset your password, we send a verification code to that address to confirm that you have access to it. Do not share your password or verification code with support or anyone else.</p>
-<p>3. <strong>Song writing and covers (core features)</strong>: The ideas, titles, and lyrics you enter; the style and vocal options you choose; the audio you upload for a cover; and the generated song audio, lyrics, cover art, and generation records (time, status, and points used). Used to generate works, store works so you can play and download them, review content for safety, and return points when a generation fails. Content safety review: we first automatically check for sensitive words, and OpenAI then automatically checks the text you enter, the lyrics and MV scripts written by AI, and MV storyboard images and video screenshots. Content that cannot be clearly classified, or that has been reported, is reviewed manually by our operations staff. When you make an MV, we also keep its storyboard images, video clips, and generation records to play and assemble the MV in the App and to settle points. The finished MV is stored only on your device, and you can choose to save it to your photo library.</p>
+<p>3. <strong>Song writing and covers (core features)</strong>: The ideas, titles, and lyrics you enter; the style and vocal options you choose; the audio you upload for a cover; and the generated song audio, lyrics, cover art, and generation records (time, status, and points used). Used to generate works, store works so you can play and download them, review content for safety, and return points when a generation fails. Content safety review: we first automatically check for sensitive words, and OpenAI then automatically checks the text you enter, the lyrics and MV scripts written by AI, and MV storyboard images and video screenshots. Audio you upload is automatically converted to text by our own system, and that text is then checked in the same way; we do not send the audio to OpenAI for this purpose. Content that cannot be clearly classified, or that has been reported, is reviewed manually by our operations staff. When you make an MV, we also keep its storyboard images, video clips, and generation records to play and assemble the MV in the App and to settle points. The finished MV is stored only on your device, and you can choose to save it to your photo library.</p>
 <p>4. <strong>Purchases</strong>: The items you buy, order number, app store transaction ID, amount and currency, purchase status, and refund status. Used to deliver memberships and points, restore purchases, and process refunds. Payment is completed in the App Store or Google Play, and we do not receive your bank card or other payment information.</p>
 <p>5. <strong>Feedback and reports</strong>: What you write, the reason you choose for a report, the ID of the reported work, and any contact details you provide (optional). Used to reply to you and handle problematic content.</p>
 <p>6. <strong>Security</strong>: To prevent cheating, account theft, and abuse, we may use the device and account information described above to assess risk.</p>
@@ -428,7 +430,8 @@ li { font-size: 15px; margin: 8px 0; }
 3. Order records: Kept for the period required by tax, accounting, and other laws.<br>
 4. Review and report records: Kept until the matter is resolved and any legally required period has expired.<br>
 5. Logs: Kept for the shortest period needed for troubleshooting and security. To prevent bulk registration and account theft, we count registrations, verification code requests, and failed sign-ins by IP address. These counts are kept for up to 30 days.<br>
-6. Imported songs: the song clips you import from your phone to make MVs are stored on our servers, used only to make your MVs, not sent to third parties, and deleted together with the work when it expires.</p>
+6. Imported songs: the song clips you import from your phone to make MVs are stored on our servers, used only to make your MVs and check content for safety, not sent to third parties, and deleted together with the work when it expires.<br>
+7. Text recognized from audio you upload: used only to check content for safety, sent to OpenAI, and deleted together with the related work.</p>
 <p>When the retention period ends, we delete or anonymize your personal information.</p>
 <h2>4. How We Share, Transfer, and Publicly Disclose Your Personal Information</h2>
 <h3>(1) Sharing and transfer</h3>
@@ -467,7 +470,7 @@ Information involved: The ideas, titles, and lyrics you enter; the style and voc
 Privacy policy: <a href="https://kie.ai/privacy-policy" rel="noopener">https://kie.ai/privacy-policy</a></p>
 <p>Service: OpenAI<br>
 Purpose: Checking content for safety<br>
-Information involved: The text you enter; the lyrics and MV scripts written by AI; and MV storyboard images and video screenshots. Your account and email are not included<br>
+Information involved: The text you enter; the text recognized from audio you upload; the lyrics and MV scripts written by AI; and MV storyboard images and video screenshots. Your account and email are not included<br>
 Note: OpenAI states that it does not use API content to train its models by default. To prevent abuse, related records may be kept for up to 30 days by default, or longer where required by law or reasonably necessary for safety<br>
 Privacy policy: <a href="https://openai.com/policies/privacy-policy/" rel="noopener">https://openai.com/policies/privacy-policy/</a></p>
 <p>Whether, and for how long, AI service providers retain the content you submit is governed by their terms.</p>
