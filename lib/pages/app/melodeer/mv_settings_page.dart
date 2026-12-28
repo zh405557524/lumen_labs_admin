@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/admin_ui.dart';
@@ -6,10 +8,11 @@ import '../../../data/admin_repository.dart';
 import '../../../models/melodeer_models.dart';
 import '../../page_helpers.dart';
 import 'melodeer_ui.dart';
+import 'mv_model_switch_card.dart';
 
-/// 小鹿写歌 MV 配置页：总开关、保存到相册、默认清晰度、数字项、视频模型参数、画面风格；顶部只读显示当前 MV 价格。
+/// 小鹿写歌 MV 配置页：最上面用下拉切换出图、出视频模型；下面是总开关、保存到相册、默认清晰度、数字项、视频模型参数、画面风格；顶部只读显示当前 MV 价格。
 ///
-/// 取值范围见 data-model 3.6 和后端校验；价格在共用“积分计费”页改计费项，出图、出视频模型在“AI 模型配置”页切换。
+/// 取值范围见 data-model 3.6 和后端校验；价格在共用“积分计费”页改计费项。
 /// 保存只影响之后新建的 MV。
 class MelodeerMvSettingsPage extends StatefulWidget {
   const MelodeerMvSettingsPage({super.key, required this.repository});
@@ -30,6 +33,9 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
   bool savedEnabled = false;
   bool loading = true;
   bool saving = false;
+
+  /// 正在切换模型：整页先不能点，免得边切边改。
+  bool switching = false;
   String? error;
   int generation = 0;
 
@@ -60,6 +66,29 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
     draft = MelodeerMvSettings.fromJson(loaded.settings.toJson());
     savedEnabled = loaded.settings.enabled;
     generation += 1;
+  }
+
+  /// 页面下方有没有还没保存的改动。
+  bool _hasDraft() {
+    final loaded = value;
+    final settings = draft;
+    return loaded != null &&
+        settings != null &&
+        jsonEncode(settings.toJson()) != jsonEncode(loaded.settings.toJson());
+  }
+
+  /// 切换写过后台以后，用最新配置重填整页；没读到就不留旧草稿，免得一保存把刚切的盖回去。
+  void _afterSwitch(MelodeerMvSettingsValue? fresh, String message) {
+    if (!mounted) return;
+    setState(() {
+      if (fresh != null) {
+        _fill(fresh);
+      } else {
+        value = null;
+        draft = null;
+        error = message;
+      }
+    });
   }
 
   Future<void> _save() async {
@@ -132,9 +161,19 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
       );
     }
     final price = loaded.pricePoints;
-    return PageBody(
+    final body = PageBody(
       children: [
         if (error != null) ErrorBanner(message: error!),
+        MvModelSwitchCard(
+          repository: widget.repository,
+          value: loaded,
+          enabled: !loading && !saving,
+          hasDraft: _hasDraft,
+          onBusy: (busy) {
+            if (mounted) setState(() => switching = busy);
+          },
+          onSwitched: _afterSwitch,
+        ),
         ShellCard(
           title: '当前价格（只读）',
           trailing: SecondaryActionButton(
@@ -144,8 +183,8 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
           ),
           child: Text(
             price == null
-                ? '报不出价，MV 不开放（默认出视频模型在下面“视频模型参数”里没有一行，或默认清晰度和其他档的计费项都停用、不存在；改价去“积分计费”页，切模型去“AI 模型配置”页）'
-                : '当前一条 MV $price 积分（默认清晰度在默认出视频模型上的计费项价；改价去“积分计费”页，切模型去“AI 模型配置”页）',
+                ? '报不出价，MV 不开放（默认出视频模型在下面“视频模型参数”里没有一行，或默认清晰度和其他档的计费项都停用、不存在；改价去“积分计费”页，切模型在上面“MV 用哪家模型”）'
+                : '当前一条 MV $price 积分（默认清晰度在默认出视频模型上的计费项价；改价去“积分计费”页，切模型在上面“MV 用哪家模型”）',
             style: TextStyle(
               color: price == null ? const Color(0xFFB91C1C) : inkColor,
               fontWeight: FontWeight.w700,
@@ -259,7 +298,7 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                '后台切模型在 AI 模型页把 melodeer.mv.video 的默认改掉；这里配每个模型怎么出 MV。默认模型在这里没有参数时 MV 不开放。',
+                '切模型用最上面的“MV 用哪家模型”；这里配每个模型怎么出 MV。默认模型在这里没有参数时 MV 不开放。',
                 style: TextStyle(color: mutedText, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
@@ -309,6 +348,7 @@ class _MelodeerMvSettingsPageState extends State<MelodeerMvSettingsPage> {
         ),
       ],
     );
+    return AbsorbPointer(absorbing: switching, child: body);
   }
 
   Widget _styleRow(List<MelodeerMvStyle> styles, int index) {

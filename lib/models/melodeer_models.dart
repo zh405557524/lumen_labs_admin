@@ -1348,9 +1348,13 @@ class MelodeerMvSettingsValue {
     required this.chargeItemPrices,
     required this.videoSceneModels,
     required this.updatedAt,
+    this.rawSettings = const {},
   });
 
   final MelodeerMvSettings settings;
+
+  /// 后端给的 settings 原样；切换模型时在它上面只改要改的，其余一个字段都不动。
+  final Map<String, dynamic> rawSettings;
 
   /// 三段提示词：storyboard / image / video。
   final Map<String, String> prompts;
@@ -1380,6 +1384,7 @@ class MelodeerMvSettingsValue {
     final prompts = asMap(json['prompts']);
     return MelodeerMvSettingsValue(
       settings: MelodeerMvSettings.fromJson(asMap(json['settings'])),
+      rawSettings: asMap(json['settings']),
       prompts: {
         for (final key in const ['storyboard', 'image', 'video'])
           key: '${prompts[key] ?? ''}',
